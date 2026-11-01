@@ -35,6 +35,23 @@ src/renderer/downloads/           index.html, downloads.css, downloads.js (pje:/
 src/renderer/dialogs/             certificado.html, certificado.css, certificado.js
 ```
 
+## Módulos acrescentados depois do contrato inicial
+
+| Módulo | Função |
+|---|---|
+| `src/main/senhas.js`, `senhas-ipc.js`, `src/preload/senhas.js`, `bolha.js` | Cofre de senhas (safeStorage assíncrono), captura do login e bolha "Salvar senha?" |
+| `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
+| `src/main/publicacoes.js`, `publicacoes-ipc.js` | DJEN por OAB (`comunicaapi.pje.jus.br/api/v1/comunicacao`), a cada 2 h |
+| `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
+| `src/preload/extensao-compat.js` | `chrome.tabs.captureVisibleTab` e `chrome.identity` (stub) para o Authenticator |
+| `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`) |
+
+Chaves no `store`: `sessao` (janelas e abas para restaurar), `confirmarFechar`, `restaurarSessao`,
+`senhas`, `senhasNunca`, `otpVinculos`, `otpEnviarAutomatico`, `publicacoes`,
+`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`.
+
+A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `data/`.
+
 ## Sessão e segurança
 
 - Sessão única persistente: `session.fromPartition('persist:pje')`. Extensões, abas,
