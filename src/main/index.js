@@ -28,7 +28,7 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'pje', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: false } }
 ]);
 pjeoffice.aplicarFlags(app);
-app.setAppUserModelId('br.jus.pje.navegador');
+app.setAppUserModelId('io.github.rriosfelipe.navegadorpje');
 
 function urlDoArgv(argv) {
   for (let i = argv.length - 1; i >= 1; i--) {
