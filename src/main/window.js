@@ -523,6 +523,9 @@ class JanelaPJe {
       this._desligarEventosExternos();
       this.tabs.destruir();
       janelas.delete(this);
+      // Janelas auxiliares ocultas (leitor do Authenticator, por exemplo) impedem o
+      // 'window-all-closed'; sem janela do navegador aberta, o app encerra mesmo assim.
+      if (!janelas.size) app.quit();
     });
   }
 
