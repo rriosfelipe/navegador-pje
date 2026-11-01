@@ -14,6 +14,7 @@ const ICONE = path.join(RAIZ, 'assets', process.platform === 'win32' ? 'icon.ico
 const PAGINA_INICIAL = 'pje://inicio/';
 const PAGINA_DOWNLOADS = 'pje://downloads/';
 const PAGINA_SENHAS = 'pje://senhas/';
+const PAGINA_CONFIGURACOES = 'pje://configuracoes/';
 const NOME = 'Navegador PJe';
 
 const NIVEIS_ZOOM = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
@@ -367,6 +368,10 @@ class JanelaPJe {
     this.abrirPaginaUnica(PAGINA_DOWNLOADS);
   }
 
+  abrirConfiguracoes() {
+    this.abrirPaginaUnica(PAGINA_CONFIGURACOES);
+  }
+
   abrirPaginaUnica(url) {
     const existente = this.tabs.lista.find((t) => (t.url || '').startsWith(url));
     if (existente) this.tabs.select(existente.id);
@@ -493,7 +498,9 @@ class JanelaPJe {
             type: 'question',
             title: NOME,
             message: `Fechar ${abas} abas?`,
-            detail: 'Ao abrir o Navegador PJe de novo, as abas desta janela serão reabertas.',
+            detail: deps.store.get('restaurarSessao', true) === false
+              ? 'As abas desta janela não serão reabertas na próxima vez. Isso pode ser mudado em Configurações.'
+              : 'Ao abrir o Navegador PJe de novo, as abas desta janela serão reabertas.',
             buttons: ['Fechar', 'Cancelar'],
             defaultId: 0,
             cancelId: 1,
@@ -585,6 +592,7 @@ class JanelaPJe {
     } else if (alt && !ctrl && tecla === 'ArrowRight') {
       if (wc && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
     } else if (ctrl && !alt && tecla === 'j') this.abrirDownloads();
+    else if (ctrl && !alt && tecla === ',') this.abrirConfiguracoes();
     else if (tecla === 'F12' || (ctrl && shift && tecla === 'i')) {
       if (wc) wc.toggleDevTools();
     } else if (ctrl && !alt && (tecla === '=' || tecla === '+')) this.zoom(1);
@@ -619,6 +627,7 @@ class JanelaPJe {
       { type: 'separator' },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+J', registerAccelerator: false, click: () => this.abrirDownloads() },
       { label: 'Senhas salvas', click: () => this.abrirPaginaUnica(PAGINA_SENHAS) },
+      { label: 'Configurações', accelerator: 'CmdOrCtrl+,', registerAccelerator: false, click: () => this.abrirConfiguracoes() },
       { type: 'separator' },
       { label: `Zoom: ${zoomAtual}%`, enabled: false },
       { label: 'Aumentar zoom', accelerator: 'CmdOrCtrl+=', registerAccelerator: false, enabled: !!wc, click: () => this.zoom(1) },

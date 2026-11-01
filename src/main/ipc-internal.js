@@ -133,32 +133,14 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     return true;
   });
   tratarSenhas('pje:remover-senha', (id) => senhas.remover(String(id || '')));
-  tratarSenhas('pje:senhas-opcoes', () => ({
-    preencherAoAbrir: senhas.preencherAoAbrir(),
-    entrarAutomatico: senhas.entrarAutomatico()
-  }));
-  tratarSenhas('pje:senhas-preencher-ao-abrir', (ativo) => senhas.definirPreencherAoAbrir(!!ativo));
-  tratarSenhas('pje:senhas-entrar-automatico', (ativo) => senhas.definirEntrarAutomatico(!!ativo));
-
-  // Sessão do PJe: manter ativa por conta própria (ver src/main/sessao.js).
-  const sessao = require('./sessao');
-  tratarSenhas('pje:sessao-opcoes', () => ({ manterAtivo: sessao.manterAtivo() }));
-  tratarSenhas('pje:sessao-manter-ativo', (ativo) => sessao.definirManterAtivo(!!ativo));
   tratarSenhas('pje:nunca-salvar', () => senhas.nunca());
   tratarSenhas('pje:remover-nunca', (origem) => senhas.removerNunca(String(origem || '')));
   senhas.on('senhas', (lista) => transmitir('pje:senhas-atualizadas', lista));
 
   const otp = require('./otp');
   const hostValido = (h) => /^[a-z0-9.-]+(:\d+)?$/i.test(String(h || ''));
-  tratarSenhas('pje:otp-opcoes', () => ({
-    enviarAutomatico: store.get('otpEnviarAutomatico', true) !== false,
-    vinculos: otp.vinculos()
-  }));
+  tratarSenhas('pje:otp-opcoes', () => ({ vinculos: otp.vinculos() }));
   tratarSenhas('pje:otp-contas', () => otp.contas());
-  tratarSenhas('pje:otp-enviar-automatico', (ativo) => {
-    store.set('otpEnviarAutomatico', !!ativo);
-    return !!ativo;
-  });
   tratarSenhas('pje:otp-vincular', (host, conta) => {
     if (!hostValido(host) || !conta || typeof conta.issuer !== 'string') throw new Error('Dados inválidos');
     otp.vincular(String(host).toLowerCase(), { issuer: conta.issuer, account: String(conta.account || '') });
@@ -167,6 +149,36 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   tratarSenhas('pje:otp-desvincular', (host) => {
     otp.desvincular(String(host || ''));
     return otp.vinculos();
+  });
+
+  // Configurações (página pje://configuracoes/, a única que as altera). Todas são liga/desliga
+  // e vêm ligadas por padrão.
+  const sessao = require('./sessao');
+  const daStore = (chave) => ({
+    ler: () => store.get(chave, true) !== false,
+    definir: (v) => store.set(chave, v)
+  });
+  const OPCOES = {
+    restaurarSessao: daStore('restaurarSessao'),
+    confirmarFechar: daStore('confirmarFechar'),
+    senhasPreencherAoAbrir: { ler: () => senhas.preencherAoAbrir(), definir: (v) => senhas.definirPreencherAoAbrir(v) },
+    senhasEntrarAutomatico: { ler: () => senhas.entrarAutomatico(), definir: (v) => senhas.definirEntrarAutomatico(v) },
+    otpEnviarAutomatico: daStore('otpEnviarAutomatico'),
+    sessaoManterAtivo: { ler: () => sessao.manterAtivo(), definir: (v) => sessao.definirManterAtivo(v) }
+  };
+  const lerConfig = () => Object.fromEntries(Object.entries(OPCOES).map(([k, o]) => [k, o.ler()]));
+  const daPaginaConfig = (evento) => ((evento.senderFrame && evento.senderFrame.url) || '').startsWith('pje://configuracoes/');
+  const tratarConfig = (canal, fn) =>
+    tratar(canal, (evento, ...args) => {
+      if (!daPaginaConfig(evento)) throw new Error(`Canal ${canal} restrito à página de configurações`);
+      return fn(...args);
+    });
+  tratarConfig('pje:config', () => lerConfig());
+  tratarConfig('pje:config-definir', (chave, valor) => {
+    const opcao = Object.prototype.hasOwnProperty.call(OPCOES, chave) ? OPCOES[chave] : null;
+    if (!opcao || typeof valor !== 'boolean') throw new Error('Configuração inválida');
+    opcao.definir(valor);
+    return lerConfig();
   });
 
   // Os emissores podem ou não passar a lista no evento; na falta, relê a fonte.

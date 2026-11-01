@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Configurações — Navegador PJe</title>
+  <link rel="stylesheet" href="configuracoes.css">
+  <script src="configuracoes.js" defer></script>
+</head>
+<body>
+  <a class="pular" href="#titulo-abrir">Ir para as configurações</a>
+
+  <header class="hero">
+    <div class="hero-brilho" aria-hidden="true"></div>
+    <div class="barra">
+      <div class="marca">
+        <svg class="logo" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+          <rect x="1" y="1" width="38" height="38" rx="11" class="logo-fundo"/>
+          <path d="M20 8.5 L30.5 13.5 L9.5 13.5 Z" class="logo-traco"/>
+          <rect x="11.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="18.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="25.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="8.5" y="28.5" width="23" height="3" rx="1.5" class="logo-destaque"/>
+        </svg>
+        <div class="marca-texto">
+          <span class="marca-nome">Navegador <span>PJe</span></span>
+          <span class="marca-sub">Processo Judicial Eletrônico</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-centro">
+      <span class="hero-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" focusable="false">
+          <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div>
+        <h1 class="titulo">Configurações</h1>
+        <p class="hero-sub">Como o Navegador PJe abre, fecha e cuida do seu login</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="painel" aria-labelledby="titulo-abrir">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-abrir" class="titulo-secao">Ao abrir o navegador</h2>
+      </div>
+      <fieldset class="escolhas">
+        <legend class="visualmente-oculto">O que abrir quando o Navegador PJe iniciar</legend>
+        <label class="escolha">
+          <input type="radio" name="ao-abrir" value="restaurar" data-chave="restaurarSessao" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Continuar de onde parou</span>
+            <span class="opcao-detalhe">Reabre as janelas e abas que estavam abertas quando o navegador foi fechado.</span>
+          </span>
+        </label>
+        <label class="escolha">
+          <input type="radio" name="ao-abrir" value="inicio" data-chave="restaurarSessao" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Abrir só a página inicial</span>
+            <span class="opcao-detalhe">Começa sempre do zero; as abas da última vez não voltam.</span>
+          </span>
+        </label>
+      </fieldset>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-fechar">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-fechar" class="titulo-secao">Ao fechar o navegador</h2>
+      </div>
+      <div class="opcao-interruptor">
+        <label for="confirmar-fechar" class="opcao-texto">
+          <span class="opcao-titulo">Perguntar antes de fechar uma janela com várias abas</span>
+          <span class="opcao-detalhe">Evita perder as abas abertas por um clique sem querer no X. Religue aqui se tiver marcado "Não perguntar novamente".</span>
+        </label>
+        <input id="confirmar-fechar" class="interruptor" type="checkbox" role="switch" data-chave="confirmarFechar" disabled>
+      </div>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-login">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-login" class="titulo-secao">Login automático</h2>
+      </div>
+      <p class="descricao">Vale para os logins guardados em <a class="link" href="pje://senhas/">Senhas salvas</a> e para o código do Authenticator, só em sites do Judiciário.</p>
+
+      <div class="opcao-interruptor">
+        <label for="senhas-ao-abrir" class="opcao-texto">
+          <span class="opcao-titulo">Preencher usuário e senha assim que a página de login abrir</span>
+          <span class="opcao-detalhe">Desligue para preencher só quando você clicar no campo de usuário ou de senha.</span>
+        </label>
+        <input id="senhas-ao-abrir" class="interruptor" type="checkbox" role="switch" data-chave="senhasPreencherAoAbrir" disabled>
+      </div>
+
+      <div class="opcao-interruptor">
+        <label for="senhas-entrar" class="opcao-texto">
+          <span class="opcao-titulo">Entrar automaticamente depois de preencher usuário e senha</span>
+          <span class="opcao-detalhe">Desligue para conferir os dados e clicar em entrar você mesmo. Se a senha salva estiver errada, o navegador não insiste.</span>
+        </label>
+        <input id="senhas-entrar" class="interruptor" type="checkbox" role="switch" data-chave="senhasEntrarAutomatico" disabled>
+      </div>
+
+      <div class="opcao-interruptor">
+        <label for="otp-enviar" class="opcao-texto">
+          <span class="opcao-titulo">Enviar o código de verificação automaticamente</span>
+          <span class="opcao-detalhe">Depois de preencher o código do Authenticator, aperta "Validar" sozinho. Desligue para conferir antes.</span>
+        </label>
+        <input id="otp-enviar" class="interruptor" type="checkbox" role="switch" data-chave="otpEnviarAutomatico" disabled>
+      </div>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-sessao">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-sessao" class="titulo-secao">Sessão do PJe</h2>
+      </div>
+      <p class="descricao">Os tribunais encerram a sessão depois de alguns minutos sem uso. Com esta opção ligada, a cada 5 minutos o Navegador PJe renova a sessão de cada aba do PJe e se comporta como se você estivesse mexendo nela, inclusive no PJe 2. Vale enquanto a aba estiver aberta e por até 8 horas sem uso real; o tempo máximo de sessão que o tribunal impõe continua valendo.</p>
+
+      <div class="opcao-interruptor">
+        <label for="sessao-manter" class="opcao-texto">
+          <span class="opcao-titulo">Manter a sessão do PJe ativa enquanto a aba estiver aberta</span>
+          <span class="opcao-detalhe">Desligue para a sessão expirar no tempo normal do tribunal. O aviso antes de expirar continua aparecendo.</span>
+        </label>
+        <input id="sessao-manter" class="interruptor" type="checkbox" role="switch" data-chave="sessaoManterAtivo" disabled>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    As configurações valem para todas as janelas e ficam salvas neste computador.
+  </footer>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+</body>
+</html>

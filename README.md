@@ -21,7 +21,7 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - Gerenciador de downloads (`Ctrl+J`), que salva em `Downloads\PJe`.
 - Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
   Windows) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
-  entra sozinho em seguida; as duas coisas podem ser desligadas em "Senhas salvas", no menu ⋮.
+  entra sozinho em seguida; as duas coisas podem ser desligadas em Configurações.
   Só atua em `https` de `.jus.br` e `.gov.br`. Se a senha salva estiver errada, o envio
   automático não se repete por 2 minutos na mesma aba.
 - Código de verificação em duas etapas preenchido a partir do Authenticator, só em sites
@@ -32,10 +32,13 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - Sessão do PJe mantida ativa: a cada 5 minutos o navegador renova, por dentro da própria
   página, a sessão de cada aba autenticada do PJe 1.x e simula presença do usuário em todas
   as abas do PJe, inclusive o PJe 2, que encerra por inatividade no front-end (ligado por
-  padrão; desliga-se em "Senhas salvas"). Vale enquanto a aba estiver aberta, por até 8 horas
+  padrão; desliga-se em Configurações). Vale enquanto a aba estiver aberta, por até 8 horas
   sem uso real, e não passa do limite máximo que o tribunal impõe à sessão. Aviso antes de a
   sessão expirar por inatividade, com a opção de continuar conectado.
-- Confirmação ao fechar uma janela com várias abas e reabertura das abas na próxima vez.
+- Configurações (menu ⋮ ou `Ctrl+,`, página `pje://configuracoes/`): ao abrir, continuar de onde
+  parou ou abrir só a página inicial; ao fechar, perguntar ou não antes de fechar uma janela com
+  várias abas; login automático (preencher, entrar e enviar o código); sessão do PJe mantida ativa.
+  Tudo ligado por padrão.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.
