@@ -54,16 +54,6 @@ if (location.protocol === 'pje:') {
       issuer: String(conta && conta.issuer || ''),
       account: String(conta && conta.account || '')
     }),
-    otpDesvincular: (host) => ipcRenderer.invoke('pje:otp-desvincular', String(host || '')),
-    publicacoes: () => ipcRenderer.invoke('pje:publicacoes'),
-    consultarPublicacoes: () => ipcRenderer.invoke('pje:publicacoes-consultar'),
-    marcarPublicacoesVistas: (ids) => ipcRenderer.invoke(
-      'pje:publicacoes-vistas',
-      (Array.isArray(ids) ? ids : [ids]).map((i) => String(i ?? ''))
-    ),
-    oabs: () => ipcRenderer.invoke('pje:oabs'),
-    adicionarOab: (numero, uf) => ipcRenderer.invoke('pje:adicionar-oab', String(numero || ''), String(uf || '')),
-    removerOab: (numero, uf) => ipcRenderer.invoke('pje:remover-oab', String(numero || ''), String(uf || '')),
-    onPublicacoes: (cb) => ouvir('pje:publicacoes-atualizadas', cb)
+    otpDesvincular: (host) => ipcRenderer.invoke('pje:otp-desvincular', String(host || ''))
   });
 }

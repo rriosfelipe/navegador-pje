@@ -29,8 +29,6 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   escolhida por site e envio automático (opcional, ligado por padrão).
 - Só páginas `https` de `.jus.br` (e as internas) alcançam o PJe Office e o Shodõ; requisições
   de outros sites a `localhost`/`127.0.0.1` são bloqueadas.
-- Publicações do DJEN pelo número da OAB na página inicial, consultadas a cada 2 horas pela
-  API pública do CNJ (`comunicaapi.pje.jus.br`). Não substitui o acompanhamento oficial de prazos.
 - Sessão do PJe mantida ativa: a cada 5 minutos o navegador renova, por dentro da própria
   página, a sessão de cada aba autenticada do PJe 1.x e simula presença do usuário em todas
   as abas do PJe, inclusive o PJe 2, que encerra por inatividade no front-end (ligado por

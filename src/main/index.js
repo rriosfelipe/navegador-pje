@@ -605,16 +605,6 @@ function iniciar() {
     require('./sessao').configurar({ JanelaPJe, store });
     configurarOtp(sessao);
 
-    const publicacoes = require('./publicacoes');
-    publicacoes.configurar({ session: sessao });
-    require('./publicacoes-ipc').configurar({ transmitir: ipcInterno.transmitir });
-    publicacoes.on('abrir-inicio', () => {
-      const janela = JanelaPJe.focada() || new JanelaPJe({ url: PAGINA_INICIAL });
-      if (janela.window.isMinimized()) janela.window.restore();
-      janela.window.focus();
-      janela.abrirPaginaUnica(PAGINA_INICIAL);
-    });
-
     await carregarAuthenticator(sessao);
 
     abrirJanelasIniciais(urlDoArgv(process.argv));
