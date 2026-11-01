@@ -139,16 +139,23 @@ module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar',
 
 ### `src/main/pjeoffice.js`
 ```js
-module.exports = { aplicarFlags(app), configurar(session), status() }
+module.exports = { aplicarFlags(app), configurar(session), protegerRedeLocal(session), permitir(permissao, url), status() }
 ```
 - `aplicarFlags(app)` (antes de `ready`): `app.commandLine.appendSwitch('disable-features',
   'BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks')`
   para que páginas https do PJe falem com o PJe Office/Shodõ em `http://localhost:8800` e
   `https://localhost:8801`.
 - `configurar(session)`: `session.setCertificateVerifyProc` aceitando certificado
-  autoassinado **somente** para `localhost`/`127.0.0.1` (porta 8801); demais hosts:
-  `callback(-3)` (usar verificação padrão do Chromium). Libera permissões
+  autoassinado **somente** para `localhost`/`127.0.0.1` (a API não informa a porta); demais
+  hosts: `callback(-3)` (usar verificação padrão do Chromium). `permitir()` libera permissões
   `local-network-access`/`local-network`, se existirem, para hosts `*.jus.br`.
+- `protegerRedeLocal(session)`: como as features `LocalNetworkAccess*` ficam desligadas para
+  todo site, é o `webRequest.onBeforeRequest` que impede uma página qualquer de alcançar o
+  PJe Office. Requisições a `localhost`/`127.0.0.1`/`[::1]`/`0.0.0.0` (http, https, ws, wss)
+  só passam quando vêm do próprio processo principal (sem `webContentsId`) ou de um frame
+  cuja URL seja `https` de `*.jus.br`, `pje://` ou a própria rede local. `about:blank` e URL
+  vazia não contam (um popup `about:blank` roda com a origem de quem o abriu). A sessão aceita
+  um único ouvinte de `onBeforeRequest`: chamar depois de `new ElectronChromeExtensions`.
 - `status()` -> `Promise<{ pjeoffice: boolean, detalhe: string }>`: tenta
   `GET http://127.0.0.1:8800/pjeOffice/` (timeout 1500 ms, `net.fetch` ou `http`); qualquer
   resposta HTTP = ativo. Shodõ usa as mesmas portas; o detalhe pode indicar qual respondeu se

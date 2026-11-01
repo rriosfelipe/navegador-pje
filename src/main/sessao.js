@@ -15,7 +15,8 @@ const LARGURA = 460
 const ALTURA = 64
 const TOPO_ABAS = 80
 const TICK_MS = 30000
-const MANTER_ATIVO_MS = 10 * 60000
+// Renovação por conta própria (ligada por padrão): 5 min cobre tribunais com sessão de 15 min.
+const MANTER_ATIVO_MS = 5 * 60000
 
 let JanelaPJe = null
 let store = null
@@ -256,11 +257,16 @@ function manterTodas() {
   }
 }
 
+function manterAtivo() {
+  return !!store && store.get('sessaoManterAtivo', true) !== false
+}
+
 function definirManterAtivo(ligado) {
   const valor = !!ligado
   if (store) store.set('sessaoManterAtivo', valor)
   clearInterval(timerManter)
   timerManter = valor ? setInterval(manterTodas, MANTER_ATIVO_MS) : null
+  return valor
 }
 
 // ---- configuração ---------------------------------------------------------------------------
@@ -321,11 +327,11 @@ function configurar(deps) {
 
   clearInterval(timer)
   timer = setInterval(tick, Math.max(1000, Math.min(TICK_MS, avisoMs() / 4)))
-  definirManterAtivo(store ? store.get('sessaoManterAtivo', false) : false)
+  definirManterAtivo(manterAtivo())
 }
 
 function fechar() {
   for (const id of [...faixas.keys()]) fecharFaixa(id)
 }
 
-module.exports = { configurar, fechar, definirManterAtivo }
+module.exports = { configurar, fechar, manterAtivo, definirManterAtivo }

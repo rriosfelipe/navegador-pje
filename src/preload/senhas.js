@@ -1,11 +1,17 @@
 'use strict';
 
-// Captura de login e preenchimento automático nas páginas http(s). Roda no mundo isolado:
-// a página não enxerga este código nem as credenciais.
+// Captura de login e preenchimento automático nas páginas do Judiciário: https em *.jus.br e
+// *.gov.br (o login gov.br é uma das portas do PJe). Roda no mundo isolado: a página não
+// enxerga este código nem as credenciais. O processo principal (src/main/senhas-ipc.js)
+// confere a origem de novo; aqui só se evita trabalho fora do escopo. localhost entra para
+// testes, liberado no main por PJE_OTP_TESTE=1.
 
 const { ipcRenderer } = require('electron');
 
-if (location.protocol === 'https:' || location.protocol === 'http:') {
+const host = location.hostname.toLowerCase();
+const noEscopo = (location.protocol === 'https:' && /(^|\.)(jus|gov)\.br$/.test(host)) || host === 'localhost';
+
+if (noEscopo) {
   const visivel = (el) => !!el && !el.disabled && !el.readOnly && el.getClientRects().length > 0 &&
     getComputedStyle(el).visibility !== 'hidden';
 
@@ -61,6 +67,11 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
   }, true);
 
   // ---- preenchimento ------------------------------------------------------------------------
+  // Dois modos, escolhidos em "Senhas salvas" (aoAbrir, ligado por padrão):
+  // - ao abrir: usuário e senha entram assim que o formulário aparece, como no Chrome;
+  // - por gesto: só depois de um clique, toque ou Tab até o campo de usuário ou de senha. Um
+  //   formulário escondido ou um script injetado na página não consegue colher a senha sozinho,
+  //   e o foco automático da página não conta.
 
   function definirValor(el, valor) {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -72,33 +83,90 @@ if (location.protocol === 'https:' || location.protocol === 'http:') {
   let credenciais = null;
   let preenchido = false;
 
-  function preencher(cred) {
-    const senha = camposSenha().find((s) => campoUsuario(s));
-    if (!senha) return false;
+  // -> { aoAbrir: boolean, entrar: boolean, lista: [{ id, usuario, senha }] }
+  function obterCredenciais() {
+    if (!credenciais) {
+      credenciais = ipcRenderer.invoke('senhas:credenciais')
+        .then((r) => (r && Array.isArray(r.lista) ? r : { aoAbrir: false, entrar: false, lista: [] }))
+        .catch(() => ({ aoAbrir: false, entrar: false, lista: [] }));
+    }
+    return credenciais;
+  }
+
+  // Botão de envio do formulário de login: submit explícito ou o único botão do formulário.
+  function botaoEntrar(form) {
+    const explicito = form.querySelector('button[type="submit"], input[type="submit"]');
+    if (explicito) return explicito;
+    const botoes = [...form.querySelectorAll('button:not([type]), button[type="button"]')].filter(visivel);
+    return botoes.length === 1 ? botoes[0] : null;
+  }
+
+  // Envia o login uma vez; o main só autoriza (entrar=true) se não houve envio automático
+  // recente na mesma aba e origem, para uma senha errada não virar tentativas em sequência.
+  function entrar(senha) {
+    const form = senha.form;
+    if (!form) return;
+    ipcRenderer.send('senhas:enviado');
+    setTimeout(() => {
+      if (!senha.isConnected || !senha.value) return;
+      const botao = botaoEntrar(form);
+      if (botao) botao.click();
+      else form.requestSubmit();
+    }, 300);
+  }
+
+  function preencher(cred, senha, enviar) {
     const usuario = campoUsuario(senha);
+    if (!usuario) return false;
     if (usuario.value && usuario.value !== cred.usuario) return true;
+    const estavamVazios = !usuario.value && !senha.value;
     definirValor(usuario, cred.usuario);
     definirValor(senha, cred.senha);
     senha.style.backgroundColor = 'rgba(233, 87, 28, .08)';
     usuario.style.backgroundColor = 'rgba(233, 87, 28, .08)';
     ipcRenderer.send('senhas:usado', cred.id);
+    if (enviar && estavamVazios) entrar(senha);
     return true;
   }
 
-  async function tentarPreencher() {
-    if (preenchido || !camposSenha().length) return;
-    if (!credenciais) credenciais = await ipcRenderer.invoke('senhas:credenciais').catch(() => []);
-    if (!credenciais.length) {
+  const gestoDoUsuario = () => (navigator.userActivation ? navigator.userActivation.isActive : true);
+
+  async function aoInteragir(e) {
+    if (preenchido || !gestoDoUsuario()) return;
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement)) return;
+    const senha = camposSenha().find((s) => s === el || campoUsuario(s) === el);
+    if (!senha) return;
+    const { entrar: enviar, lista } = await obterCredenciais();
+    if (!lista.length) {
       preenchido = true;
       return;
     }
-    if (preencher(credenciais[0])) preenchido = true;
+    if (document.activeElement !== el) return;
+    if (preencher(lista[0], senha, enviar)) preenchido = true;
+  }
+
+  // focusin cobre Tab e o clique que dá foco; click cobre o campo que a página já focou sozinha.
+  document.addEventListener('focusin', aoInteragir, true);
+  document.addEventListener('click', aoInteragir, true);
+
+  // Modo "ao abrir": tenta assim que houver um formulário de login, inclusive os montados
+  // depois do carregamento (Angular, RichFaces, Keycloak).
+  async function tentarAoAbrir() {
+    if (preenchido) return;
+    const senha = camposSenha().find((s) => campoUsuario(s));
+    if (!senha) return;
+    const { aoAbrir, entrar: enviar, lista } = await obterCredenciais();
+    if (!lista.length || !aoAbrir) {
+      preenchido = !lista.length;
+      return;
+    }
+    if (!preenchido && preencher(lista[0], senha, enviar)) preenchido = true;
   }
 
   const iniciar = () => {
-    tentarPreencher();
-    // Formulários montados depois do carregamento (Angular, RichFaces).
-    const obs = new MutationObserver(() => tentarPreencher());
+    tentarAoAbrir();
+    const obs = new MutationObserver(() => tentarAoAbrir());
     obs.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(() => obs.disconnect(), 15000);
   };

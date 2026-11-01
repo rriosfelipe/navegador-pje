@@ -20,12 +20,22 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   com indicador de status na página inicial.
 - Gerenciador de downloads (`Ctrl+J`), que salva em `Downloads\PJe`.
 - Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
-  Windows) e preenche usuário e senha na próxima visita. Logins em "Senhas salvas", no menu ⋮.
+  Windows) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
+  entra sozinho em seguida; as duas coisas podem ser desligadas em "Senhas salvas", no menu ⋮.
+  Só atua em `https` de `.jus.br` e `.gov.br`. Se a senha salva estiver errada, o envio
+  automático não se repete por 2 minutos na mesma aba.
 - Código de verificação em duas etapas preenchido a partir do Authenticator, só em sites
-  `.jus.br`, com a conta escolhida por site e envio automático opcional.
+  `.jus.br`, em telas de login/SSO ou em campos `autocomplete="one-time-code"`, com a conta
+  escolhida por site e envio automático (opcional, ligado por padrão).
+- Só páginas `https` de `.jus.br` (e as internas) alcançam o PJe Office e o Shodõ; requisições
+  de outros sites a `localhost`/`127.0.0.1` são bloqueadas.
 - Publicações do DJEN pelo número da OAB na página inicial, consultadas a cada 2 horas pela
   API pública do CNJ (`comunicaapi.pje.jus.br`). Não substitui o acompanhamento oficial de prazos.
-- Aviso antes de a sessão do PJe expirar por inatividade, com a opção de continuar conectado.
+- Sessão do PJe mantida ativa: a cada 5 minutos o navegador renova, por dentro da própria
+  página, a sessão de cada aba autenticada do PJe (ligado por padrão; desliga-se em "Senhas
+  salvas"). Vale enquanto a aba estiver aberta e não passa do limite máximo que o tribunal
+  impõe à sessão. Aviso antes de a sessão expirar por inatividade, com a opção de continuar
+  conectado.
 - Confirmação ao fechar uma janela com várias abas e reabertura das abas na próxima vez.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
@@ -35,7 +45,7 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 
 ```powershell
 npm install
-npm run build:authenticator   # clona e compila a extensão em extensions/authenticator
+npm run build:authenticator   # clona a extensão na versão fixada no script e compila em extensions/authenticator
 npm start
 ```
 

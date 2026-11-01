@@ -21,6 +21,24 @@ function origemDe(url) {
   }
 }
 
+// Escopo do cofre: https em *.jus.br e *.gov.br (o login gov.br é uma das portas do PJe).
+// Fora disso o navegador não captura nem preenche nada. localhost só em testes
+// (PJE_OTP_TESTE=1, a mesma chave do código de verificação).
+function hostPermitido(hostname) {
+  return /(^|\.)(jus|gov)\.br$/i.test(String(hostname || ''))
+}
+
+function origemPermitida(url) {
+  try {
+    const u = new URL(String(url || ''))
+    if (u.protocol === 'https:' && hostPermitido(u.hostname)) return u.origin
+    const teste = process.env.PJE_OTP_TESTE === '1' && u.hostname === 'localhost'
+    return teste && (u.protocol === 'https:' || u.protocol === 'http:') ? u.origin : null
+  } catch {
+    return null
+  }
+}
+
 let disponibilidade = null
 
 function disponivel() {
@@ -127,6 +145,31 @@ function remover(id) {
   return listar()
 }
 
+// Preencher usuário e senha assim que a página de login abre (padrão) ou só depois de um
+// clique/Tab no campo. Desligado, a senha fica fora do DOM até o usuário tocar no formulário.
+const CHAVE_AO_ABRIR = 'senhasPreencherAoAbrir'
+
+function preencherAoAbrir() {
+  return store.get(CHAVE_AO_ABRIR, true) !== false
+}
+
+function definirPreencherAoAbrir(ativo) {
+  store.set(CHAVE_AO_ABRIR, !!ativo)
+  return !!ativo
+}
+
+// Enviar o formulário de login sozinho depois de preencher (padrão ligado).
+const CHAVE_ENTRAR = 'senhasEntrarAutomatico'
+
+function entrarAutomatico() {
+  return store.get(CHAVE_ENTRAR, true) !== false
+}
+
+function definirEntrarAutomatico(ativo) {
+  store.set(CHAVE_ENTRAR, !!ativo)
+  return !!ativo
+}
+
 function nunca() {
   return store.get(CHAVE_NUNCA, [])
 }
@@ -148,6 +191,7 @@ function removerNunca(origem) {
 
 module.exports = {
   origemDe,
+  origemPermitida,
   disponivel,
   listar,
   situacao,
@@ -156,6 +200,10 @@ module.exports = {
   credenciais,
   marcarUso,
   remover,
+  preencherAoAbrir,
+  definirPreencherAoAbrir,
+  entrarAutomatico,
+  definirEntrarAutomatico,
   nunca,
   ehNunca,
   adicionarNunca,

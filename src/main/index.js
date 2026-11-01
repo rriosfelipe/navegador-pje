@@ -376,7 +376,8 @@ function iniciar() {
 
     ipcMain.handle('otp:codigo', async (evento) => {
       const wc = evento.sender;
-      if (!JanelaPJe.abaDeWebContents(wc) || !evento.senderFrame) return null;
+      // Só o frame principal de uma aba: um iframe de terceiro dentro da página não recebe o código.
+      if (!JanelaPJe.abaDeWebContents(wc) || !evento.senderFrame || evento.senderFrame !== wc.mainFrame) return null;
       let host;
       try {
         host = new URL(evento.senderFrame.url).host;
@@ -402,6 +403,7 @@ function iniciar() {
               noLink: true
             });
           }
+          // Envio automático ligado por padrão; desliga-se em "Senhas salvas".
           return r.codigo ? { codigo: r.codigo, enviar: store.get('otpEnviarAutomatico', true) !== false } : null;
         })
         .catch((erro) => {
@@ -593,6 +595,9 @@ function iniciar() {
 
     extensions = criarExtensoes(sessao);
     ElectronChromeExtensions.handleCRXProtocol(sessao);
+    // Depois das extensões: a sessão aceita um único ouvinte de onBeforeRequest, e este
+    // precisa ser o que fica (bloqueia páginas fora de *.jus.br de falar com o PJe Office).
+    pjeoffice.protegerRedeLocal(sessao);
 
     JanelaPJe.configurar({ session: sessao, extensions, store, tribunais, downloads });
     ipcInterno.configurar({ store, tribunais, downloads, pjeoffice, abrirUrl });
