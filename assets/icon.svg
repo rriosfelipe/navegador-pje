@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#2b5285"/>
+      <stop offset="0.55" stop-color="#1a3a64"/>
+      <stop offset="1" stop-color="#0c2140"/>
+    </linearGradient>
+    <radialGradient id="brilho" cx="0.3" cy="0.12" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="laranja" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7a3d"/>
+      <stop offset="1" stop-color="#e9571c"/>
+    </linearGradient>
+    <linearGradient id="branco" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dfe8f5"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#04101f" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#fundo)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#brilho)"/>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="3"/>
+
+  <g filter="url(#sombra)">
+    <path d="M256 92 L404 166 Q412 170 412 179 L412 186 Q412 194 404 194 L108 194 Q100 194 100 186 L100 179 Q100 170 108 166 Z" fill="url(#branco)"/>
+    <rect x="140" y="214" width="44" height="150" rx="10" fill="url(#branco)"/>
+    <rect x="234" y="214" width="44" height="150" rx="10" fill="url(#branco)"/>
+    <rect x="328" y="214" width="44" height="150" rx="10" fill="url(#branco)"/>
+    <rect x="104" y="384" width="304" height="40" rx="12" fill="url(#laranja)"/>
+  </g>
+</svg>

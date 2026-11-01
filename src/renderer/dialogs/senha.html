@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'">
+  <meta name="color-scheme" content="light dark">
+  <title>Salvar senha?</title>
+  <link rel="stylesheet" href="senha.css">
+  <script src="senha.js" defer></script>
+</head>
+<body>
+  <div class="bico" id="bico" aria-hidden="true" hidden></div>
+  <form id="form" class="cartao" role="dialog" aria-labelledby="titulo" aria-describedby="host" autocomplete="off" hidden>
+    <header class="cabecalho">
+      <span class="chave" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+          <circle cx="8" cy="15" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M11 12 L19.5 3.5 M16.5 6.5 L19 9 M14 9 L16 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="cabecalho-texto">
+        <h1 id="titulo">Salvar senha?</h1>
+        <p id="host" class="host">—</p>
+      </div>
+      <button type="button" class="fechar" id="fechar" title="Fechar (Esc)" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="campos">
+      <label class="rotulo" for="usuario">Usuário</label>
+      <input id="usuario" class="entrada" type="text" spellcheck="false" autocomplete="off">
+      <span class="rotulo" id="rotulo-senha">Senha</span>
+      <span class="entrada senha" aria-labelledby="rotulo-senha" aria-readonly="true">••••••••</span>
+    </div>
+
+    <div class="botoes">
+      <button type="button" class="botao secundario" id="nunca">Nunca para este site</button>
+      <button type="submit" class="botao primario" id="salvar">Salvar</button>
+    </div>
+
+    <p class="nota">
+      <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" focusable="false">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+      </svg>
+      As senhas ficam criptografadas neste computador pelo Windows.
+    </p>
+  </form>
+</body>
+</html>

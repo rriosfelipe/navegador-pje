@@ -1,0 +1,52 @@
+{
+  "name": "navegador-pje",
+  "productName": "Navegador PJe",
+  "version": "0.1.0",
+  "description": "Navegador dedicado ao Processo Judicial Eletrônico (PJe), com a extensão Authenticator embutida.",
+  "main": "src/main/index.js",
+  "license": "MIT",
+  "scripts": {
+    "build:authenticator": "node scripts/build-authenticator.mjs",
+    "build:preload": "node scripts/build-preload.mjs",
+    "update:tribunais": "node scripts/update-tribunais.mjs",
+    "build:icon": "electron scripts/build-icon.js",
+    "build": "npm run build:authenticator && npm run build:preload",
+    "start": "npm run build:preload && electron .",
+    "dist": "npm run build && electron-builder --win"
+  },
+  "build": {
+    "appId": "br.jus.pje.navegador",
+    "productName": "Navegador PJe",
+    "files": [
+      "src/**/*",
+      "dist/**/*",
+      "data/**/*",
+      "assets/**/*",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "extensions",
+        "to": "extensions"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    }
+  },
+  "dependencies": {
+    "electron-chrome-context-menu": "^1.1.0",
+    "electron-chrome-extensions": "^4.10.0"
+  },
+  "devDependencies": {
+    "electron": "^45.2.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  },
+  "allowScripts": {
+    "electron@45.2.1": true,
+    "esbuild@0.28.2": true
+  }
+}

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="color-scheme" content="light dark">
+  <title>Sessão do PJe</title>
+  <link rel="stylesheet" href="sessao.css">
+  <script src="sessao.js" defer></script>
+</head>
+<body>
+  <section id="faixa" class="faixa" role="alertdialog" aria-live="assertive" aria-labelledby="texto" hidden>
+    <span class="relogio" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20" focusable="false">
+        <circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path class="ponteiro" d="M12 13 V8.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M12 13 L14.8 14.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M9.5 2.8 H14.5 M18.6 5.4 L20 6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </span>
+    <p id="texto" class="texto">—</p>
+    <div class="botoes">
+      <button type="button" class="botao primario" id="principal">Continuar conectado</button>
+      <button type="button" class="fechar" id="dispensar" title="Dispensar (Esc)" aria-label="Dispensar">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </section>
+</body>
+</html>

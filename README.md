@@ -1,0 +1,60 @@
+# Navegador PJe
+
+Navegador para Windows dedicado ao Processo Judicial Eletrônico, feito em Electron, com a
+extensão [Authenticator](https://github.com/Authenticator-Extension/Authenticator) embutida
+para gerar os códigos de verificação em duas etapas (TOTP) usados no login do PJe.
+
+## Recursos
+
+- Página inicial com o seletor de estado e tribunal (mesmos dados do
+  [navegador oficial do CNJ](https://www.pje.jus.br/navegador/)), busca rápida, favoritos e
+  acessos recentes.
+- Abas agrupadas por tribunal: cada tribunal ganha um chip colorido, e os grupos podem ser
+  recolhidos. A aba continua no grupo ao passar pelo SSO (`sso.cloud.pje.jus.br`).
+- Authenticator na barra de ferramentas. O popup, a leitura de QR code, o preenchimento
+  automático (`Ctrl+Shift+A`), a leitura de QR por atalho (`Ctrl+Shift+Q`), a senha e o
+  backup em arquivo funcionam.
+- Login com certificado digital A1/A3, com janela própria de escolha e a opção de lembrar o
+  certificado por site.
+- Compatibilidade com o PJe Office (`127.0.0.1:8800`/`8801`) e o Shodõ (`127.0.0.1:9000`),
+  com indicador de status na página inicial.
+- Gerenciador de downloads (`Ctrl+J`), que salva em `Downloads\PJe`.
+- Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
+  Windows) e preenche usuário e senha na próxima visita. Logins em "Senhas salvas", no menu ⋮.
+- Código de verificação em duas etapas preenchido a partir do Authenticator, só em sites
+  `.jus.br`, com a conta escolhida por site e envio automático opcional.
+- Publicações do DJEN pelo número da OAB na página inicial, consultadas a cada 2 horas pela
+  API pública do CNJ (`comunicaapi.pje.jus.br`). Não substitui o acompanhamento oficial de prazos.
+- Aviso antes de a sessão do PJe expirar por inatividade, com a opção de continuar conectado.
+- Confirmação ao fechar uma janela com várias abas e reabertura das abas na próxima vez.
+- A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
+- `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
+  `window.opener`.
+
+## Uso
+
+```powershell
+npm install
+npm run build:authenticator   # clona e compila a extensão em extensions/authenticator
+npm start
+```
+
+Outros comandos:
+
+- `npm run update:tribunais` atualiza `data/` com a lista oficial do CNJ.
+- `npm run dist` gera o instalador do Windows (electron-builder, NSIS).
+
+## Limitações conhecidas
+
+- Os backups do Authenticator em Google Drive, OneDrive e Dropbox não funcionam, porque o
+  Electron não tem `chrome.identity` e o build não inclui credenciais OAuth. Use o backup
+  em arquivo (Configurações > Backup) para trazer contas do Chrome ou do Edge.
+- O manifesto da extensão é ajustado no build: as permissões opcionais viram obrigatórias e
+  são adicionadas `host_permissions` para `http(s)://*/*`, já que o Electron não concede
+  `activeTab`.
+- `src/main/index.js` usa a API interna `ctx` da `electron-chrome-extensions` 4.10 para
+  oferecer `captureVisibleTab` e os atalhos. Revise isso ao atualizar a biblioteca.
+
+## Arquitetura
+
+Os módulos e os contratos de IPC estão descritos em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).

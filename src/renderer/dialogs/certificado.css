@@ -1,0 +1,94 @@
+:root {
+  --azul: #1f3a5f;
+  --laranja: #e9571c;
+  --laranja-escuro: #c4440f;
+  --fundo: #f5f7fa;
+  --superficie: #ffffff;
+  --superficie-2: #eef2f7;
+  --selecao: #fdeee7;
+  --borda: #dde3eb;
+  --texto: #1b2533;
+  --texto-2: #5a6778;
+  --perigo: #c62828;
+  --raio: 10px;
+  --foco: 0 0 0 3px rgba(233, 87, 28, .45);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --azul: #9cc0ea;
+    --fundo: #12161c;
+    --superficie: #1b2129;
+    --superficie-2: #232b35;
+    --selecao: #3a2418;
+    --borda: #2f3946;
+    --texto: #e6ebf1;
+    --texto-2: #9aa7b6;
+    --perigo: #ef6b6b;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  font-size: 13.5px; line-height: 1.4; color: var(--texto); background: var(--fundo);
+  overflow: hidden; user-select: none;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: none; box-shadow: var(--foco); }
+
+.dialogo { height: 100%; display: flex; flex-direction: column; padding: 16px 18px 14px; gap: 10px; }
+
+.cabecalho { display: flex; gap: 12px; align-items: flex-start; }
+.cabecalho-icone { flex: none; color: var(--azul); margin-top: 2px; }
+.cabecalho h1 { margin: 0; font-size: 16px; font-weight: 600; color: var(--azul); }
+.host { margin: 2px 0 0; color: var(--texto-2); word-break: break-all; }
+.host strong { color: var(--texto); font-weight: 600; }
+
+.lista {
+  flex: 1; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 4px;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio);
+}
+.lista:focus-visible { border-radius: var(--raio); }
+.cert {
+  display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 8px;
+  border: 1px solid transparent; cursor: default;
+}
+.cert + .cert { margin-top: 2px; }
+.cert:hover:not(.vencido) { background: var(--superficie-2); }
+.cert[aria-selected="true"] { background: var(--selecao); border-color: var(--laranja); }
+.cert-icone { flex: none; margin-top: 2px; color: var(--texto-2); }
+.cert[aria-selected="true"] .cert-icone { color: var(--laranja); }
+.cert-texto { flex: 1; min-width: 0; }
+.cert-titular { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cert-doc { font-weight: 400; color: var(--texto-2); margin-left: 6px; }
+.cert-linha { display: block; font-size: 12px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cert.vencido { opacity: .75; }
+.cert.vencido .cert-titular { color: var(--perigo); }
+.cert.vencido .validade { color: var(--perigo); font-weight: 600; }
+.selo {
+  display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700;
+  color: #fff; background: var(--perigo); vertical-align: 1px;
+}
+
+.vazio { flex: 1; margin: 0; display: grid; place-items: center; color: var(--texto-2);
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); }
+
+.dica {
+  margin: 0; padding: 7px 10px; font-size: 12px; color: var(--texto-2);
+  background: var(--superficie-2); border-left: 3px solid var(--laranja); border-radius: 6px;
+}
+
+.rodape { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lembrar { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.lembrar input { width: 16px; height: 16px; margin: 0; accent-color: var(--laranja); }
+.botoes { display: flex; gap: 8px; }
+.botao {
+  min-width: 88px; height: 32px; padding: 0 16px; font: inherit; font-weight: 600; border-radius: 7px; cursor: pointer;
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borda);
+}
+.botao:hover { background: var(--superficie-2); }
+.botao.primario { background: var(--laranja); color: #fff; border-color: var(--laranja); }
+.botao.primario:hover { background: var(--laranja-escuro); }
+.botao:disabled { opacity: .5; cursor: default; }

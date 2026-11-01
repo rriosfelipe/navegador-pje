@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self'">
+  <meta name="color-scheme" content="light dark">
+  <title>Selecione um certificado digital</title>
+  <link rel="stylesheet" href="certificado.css">
+  <script src="certificado.js" defer></script>
+</head>
+<body>
+  <form id="form" class="dialogo">
+    <header class="cabecalho">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" class="cabecalho-icone">
+        <rect x="3" y="5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M7 10h6 M7 13h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        <circle cx="16.5" cy="12.5" r="2.2" fill="none" stroke="#e9571c" stroke-width="1.7"/>
+        <path d="M15.4 14.4 L14.8 18.5 L16.5 17.5 L18.2 18.5 L17.6 14.4" fill="none" stroke="#e9571c" stroke-width="1.5" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1 id="titulo">Selecione um certificado digital</h1>
+        <p class="host">O site <strong id="host">—</strong> solicita um certificado para identificação.</p>
+      </div>
+    </header>
+
+    <ul id="lista" class="lista" role="listbox" tabindex="0" aria-labelledby="titulo"></ul>
+    <p id="vazio" class="vazio" hidden>Nenhum certificado disponível.</p>
+
+    <p class="dica">Para token/cartão A3, conecte o dispositivo antes; o PIN será solicitado pelo driver do token.</p>
+
+    <footer class="rodape">
+      <label class="lembrar">
+        <input type="checkbox" id="lembrar">
+        Lembrar para este site
+      </label>
+      <div class="botoes">
+        <button type="button" class="botao" id="cancelar">Cancelar</button>
+        <button type="submit" class="botao primario" id="ok" disabled>OK</button>
+      </div>
+    </footer>
+  </form>
+</body>
+</html>

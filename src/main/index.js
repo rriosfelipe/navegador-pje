@@ -1,0 +1,621 @@
+'use strict';
+
+// Bootstrap do Navegador PJe: sessão, protocolo pje://, extensões, permissões e janelas.
+
+const fs = require('fs');
+const path = require('path');
+const { app, protocol, session, Menu, dialog } = require('electron');
+const { ElectronChromeExtensions } = require('electron-chrome-extensions');
+const { buildChromeContextMenu } = require('electron-chrome-context-menu');
+
+const pjeoffice = require('./pjeoffice');
+
+const RAIZ = path.join(__dirname, '..', '..');
+const DIR_RENDERER = path.join(RAIZ, 'src', 'renderer');
+const DIR_DATA = path.join(RAIZ, 'data');
+const PRELOAD_INTERNO = path.join(RAIZ, 'src', 'preload', 'internal.js');
+const PRELOAD_COMPAT = path.join(RAIZ, 'src', 'preload', 'extensao-compat.js');
+const PRELOAD_SENHAS = path.join(RAIZ, 'src', 'preload', 'senhas.js');
+const PRELOAD_OTP = path.join(RAIZ, 'src', 'preload', 'otp.js');
+const PRELOAD_SESSAO = path.join(RAIZ, 'src', 'preload', 'sessao.js');
+const ICONE = path.join(RAIZ, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+const PARTICAO = 'persist:pje';
+const PAGINA_INICIAL = 'pje://inicio/';
+
+// ---- antes do ready ---------------------------------------------------------------------------
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'pje', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: false } }
+]);
+pjeoffice.aplicarFlags(app);
+app.setAppUserModelId('br.jus.pje.navegador');
+
+function urlDoArgv(argv) {
+  for (let i = argv.length - 1; i >= 1; i--) {
+    const arg = String(argv[i] || '');
+    if (/^(https?|pje):\/\//i.test(arg)) return arg;
+  }
+  return null;
+}
+
+// Perfil alternativo (testes ou um segundo perfil): --perfil=C:\caminho
+const perfil = process.argv.find((a) => a.startsWith('--perfil='));
+if (perfil) app.setPath('userData', perfil.slice('--perfil='.length));
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  iniciar();
+}
+
+function iniciar() {
+  // Carregados só na instância principal (store e afins tocam em userData).
+  const tribunais = require('./tribunais');
+  const store = require('./store');
+  const certificates = require('./certificates');
+  const downloads = require('./downloads');
+  const ipcInterno = require('./ipc-internal');
+  const { JanelaPJe } = require('./window');
+
+  let sessao = null;
+  let extensions = null;
+  let popupExtensao = null;
+  let resolverPronto;
+  const pronto = new Promise((r) => (resolverPronto = r));
+
+  app.on('second-instance', async (_evento, argv) => {
+    await pronto;
+    const url = urlDoArgv(argv);
+    const janela = JanelaPJe.focada();
+    if (!janela) {
+      new JanelaPJe({ url: url || PAGINA_INICIAL });
+      return;
+    }
+    if (url) janela.novaAba(url);
+    if (janela.window.isMinimized()) janela.window.restore();
+    janela.window.focus();
+  });
+
+  app.on('window-all-closed', () => app.quit());
+
+  app.on('before-quit', () => {
+    try {
+      if (typeof store.flushSync === 'function') store.flushSync();
+    } catch (erro) {
+      console.error('[app] falha ao gravar preferências:', erro);
+    }
+  });
+
+  // Janela que deve receber abas abertas a partir de uma webContents (aba, popup da extensão,
+  // janela popup do PJe ou service worker).
+  function janelaPara(wc) {
+    let janela = wc ? JanelaPJe.deWebContents(wc) : null;
+    if (!janela && wc && popupExtensao && !popupExtensao.isDestroyed() && popupExtensao.browserWindow &&
+      !popupExtensao.browserWindow.isDestroyed() && popupExtensao.browserWindow.webContents === wc) {
+      janela = JanelaPJe.deBrowserWindow(popupExtensao.parent);
+    }
+    return janela || JanelaPJe.focada() || new JanelaPJe({ url: 'about:blank' });
+  }
+
+  function abrirUrl(url, { novaAba = false, origem = null } = {}) {
+    const aba = origem ? JanelaPJe.abaDeWebContents(origem) : null;
+    if (!novaAba && aba) {
+      aba.webContents.loadURL(url).catch(() => {});
+      return;
+    }
+    const janela = janelaPara(origem);
+    if (novaAba || !janela.selecionada) janela.novaAba(url, { apos: aba ? aba.id : null });
+    else janela.selecionada.webContents.loadURL(url).catch(() => {});
+  }
+
+  // ---- protocolo pje:// -----------------------------------------------------------------------
+
+  const TIPOS = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+    '.txt': 'text/plain; charset=utf-8',
+    '.map': 'application/json; charset=utf-8'
+  };
+
+  // Só estes hosts são servidos; a UI (chrome) e os diálogos ficam fora do pje://.
+  const HOSTS = {
+    inicio: path.join(DIR_RENDERER, 'home'),
+    home: path.join(DIR_RENDERER, 'home'),
+    downloads: path.join(DIR_RENDERER, 'downloads'),
+    senhas: path.join(DIR_RENDERER, 'senhas'),
+    data: DIR_DATA
+  };
+
+  function respostaErro(status, texto) {
+    return new Response(texto, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+
+  async function servirPje(request) {
+    let u;
+    try {
+      u = new URL(request.url);
+    } catch {
+      return respostaErro(400, 'URL inválida');
+    }
+    const base = HOSTS[u.hostname];
+    if (!base) return respostaErro(404, 'Página não encontrada');
+
+    let relativo;
+    try {
+      relativo = decodeURIComponent(u.pathname);
+    } catch {
+      return respostaErro(400, 'Caminho inválido');
+    }
+    if (relativo.includes('\0') || relativo.split(/[\\/]/).includes('..')) return respostaErro(403, 'Acesso negado');
+    if (relativo.endsWith('/') || relativo === '') relativo += 'index.html';
+    if (u.hostname === 'data' && path.extname(relativo).toLowerCase() !== '.json') {
+      return respostaErro(404, 'Arquivo não encontrado');
+    }
+
+    let arquivo = path.resolve(base, `.${path.posix.normalize(`/${relativo.replace(/\\/g, '/')}`)}`);
+    if (arquivo !== base && !arquivo.startsWith(base + path.sep)) return respostaErro(403, 'Acesso negado');
+    if (u.hostname === 'data') {
+      const nome = path.basename(arquivo);
+      if (nome !== 'estados.json' && nome !== 'tribunais.json') return respostaErro(404, 'Arquivo não encontrado');
+      arquivo = tribunais.arquivoDados(nome);
+    }
+
+    try {
+      const conteudo = await fs.promises.readFile(arquivo);
+      const tipo = TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream';
+      return new Response(conteudo, {
+        status: 200,
+        headers: {
+          'Content-Type': tipo,
+          'Cache-Control': 'no-cache',
+          'X-Content-Type-Options': 'nosniff'
+        }
+      });
+    } catch (erro) {
+      if (erro && (erro.code === 'ENOENT' || erro.code === 'EISDIR')) return respostaErro(404, 'Arquivo não encontrado');
+      console.error('[pje://] erro ao ler', arquivo, erro);
+      return respostaErro(500, 'Erro interno');
+    }
+  }
+
+  // ---- permissões -----------------------------------------------------------------------------
+
+  function decidirPermissao(permissao, url, detalhes) {
+    if (typeof pjeoffice.permitir === 'function') {
+      try {
+        const r = pjeoffice.permitir(permissao, url);
+        if (typeof r === 'boolean') return r;
+      } catch (erro) {
+        console.warn('[permissões] pjeoffice.permitir:', erro.message);
+      }
+    }
+    const origem = String(url || '');
+    switch (permissao) {
+      case 'clipboard-sanitized-write':
+      case 'notifications':
+      case 'fullscreen':
+        return true;
+      case 'clipboard-read':
+        return origem.startsWith('chrome-extension://');
+      case 'openExternal': {
+        const externa = String((detalhes && detalhes.externalURL) || '');
+        return /^mailto:/i.test(externa);
+      }
+      default:
+        return false;
+    }
+  }
+
+  function configurarPermissoes(s) {
+    s.setPermissionRequestHandler((wc, permissao, callback, detalhes) => {
+      const url = (detalhes && (detalhes.requestingUrl || detalhes.securityOrigin)) || (wc && !wc.isDestroyed() ? wc.getURL() : '');
+      callback(decidirPermissao(permissao, url, detalhes));
+    });
+    s.setPermissionCheckHandler((wc, permissao, origem, detalhes) => {
+      const url = origem || (detalhes && detalhes.requestingUrl) || (wc && !wc.isDestroyed() ? wc.getURL() : '');
+      return decidirPermissao(permissao, url, detalhes);
+    });
+  }
+
+  // Aprova apenas o que a extensão declarou como opcional no manifesto.
+  async function requestPermissions(extension, pedido) {
+    const m = (extension && extension.manifest) || {};
+    const permissoes = new Set([...(m.optional_permissions || []), ...(m.permissions || [])]);
+    const origens = new Set(
+      [...(m.optional_host_permissions || []), ...(m.host_permissions || [])].map((o) => String(o).replace(/\/$/, ''))
+    );
+    const okPerm = (pedido.permissions || []).every((p) => permissoes.has(p));
+    const okOrig = (pedido.origins || []).every((o) => origens.has(String(o).replace(/\/$/, '')));
+    if (!okPerm || !okOrig) {
+      console.warn(`[extensões] permissões negadas para ${extension && extension.name}:`, pedido);
+    }
+    return okPerm && okOrig;
+  }
+
+  // ---- extensões ------------------------------------------------------------------------------
+
+  function caminhoAuthenticator() {
+    return app.isPackaged
+      ? path.join(process.resourcesPath, 'extensions', 'authenticator')
+      : path.join(RAIZ, 'extensions', 'authenticator');
+  }
+
+  async function carregarAuthenticator(s) {
+    const dir = caminhoAuthenticator();
+    if (!fs.existsSync(path.join(dir, 'manifest.json'))) {
+      console.warn(`[extensões] Authenticator não encontrado em ${dir}. Rode "npm run build:authenticator".`);
+      return null;
+    }
+    const api = s.extensions || s;
+    try {
+      const extensao = await api.loadExtension(dir, { allowFileAccess: true });
+      console.info(`[extensões] ${extensao.name} ${extensao.version} carregada (${extensao.id})`);
+      if (extensao.manifest && extensao.manifest.background && extensao.manifest.background.service_worker) {
+        // No Electron 45 a extensão MV3 já sobe o worker ao carregar e esta chamada costuma
+        // rejeitar mesmo com o worker ativo.
+        await s.serviceWorkers.startWorkerForScope(extensao.url).catch((erro) => {
+          console.warn(`[extensões] startWorkerForScope: ${erro.message} (o Chromium inicia o worker sob demanda)`);
+        });
+      }
+      return extensao;
+    } catch (erro) {
+      console.error('[extensões] falha ao carregar o Authenticator:', erro);
+      return null;
+    }
+  }
+
+  function criarExtensoes(s) {
+    const ext = new ElectronChromeExtensions({
+      session: s,
+      createTab: async (detalhes) => {
+        await pronto;
+        // Página de boas-vindas que o Authenticator abre na instalação; sem utilidade aqui.
+        if (/^https?:\/\/otp\.ee\/chromeissues/i.test(detalhes.url || '')) {
+          throw new Error('Página ignorada pelo Navegador PJe');
+        }
+        let janela = typeof detalhes.windowId === 'number' ? JanelaPJe.deId(detalhes.windowId) : null;
+        if (!janela && popupExtensao && !popupExtensao.isDestroyed()) janela = JanelaPJe.deBrowserWindow(popupExtensao.parent);
+        if (!janela) janela = JanelaPJe.focada();
+        if (!janela) janela = new JanelaPJe({ url: 'about:blank' });
+        const tab = janela.novaAba(detalhes.url || PAGINA_INICIAL, { ativa: detalhes.active !== false });
+        return [tab.webContents, janela.window];
+      },
+      selectTab: (wc, win) => {
+        const janela = JanelaPJe.deBrowserWindow(win) || JanelaPJe.deWebContents(wc);
+        if (janela) janela.selecionar(wc.id);
+      },
+      removeTab: (wc, win) => {
+        const janela = JanelaPJe.deBrowserWindow(win) || JanelaPJe.deWebContents(wc);
+        if (janela) janela.fecharAba(wc.id);
+      },
+      createWindow: async (detalhes) => {
+        await pronto;
+        const url = Array.isArray(detalhes.url) ? detalhes.url[0] : detalhes.url;
+        const janela = new JanelaPJe({ url: url || PAGINA_INICIAL });
+        if (Array.isArray(detalhes.url)) for (const outra of detalhes.url.slice(1)) janela.novaAba(outra, { ativa: false });
+        return janela.window;
+      },
+      removeWindow: (win) => {
+        if (win && !win.isDestroyed()) win.close();
+      },
+      requestPermissions
+    });
+    ext.on('browser-action-popup-created', (popup) => {
+      popupExtensao = popup;
+    });
+    registrarCompat(ext);
+    return ext;
+  }
+
+  // Handlers das APIs completadas por src/preload/extensao-compat.js. `ctx` é interno da
+  // electron-chrome-extensions 4.10; rever ao atualizar a biblioteca.
+  function registrarCompat(ext) {
+    const ctx = ext.ctx;
+    if (!ctx || !ctx.router || !ctx.store) {
+      console.warn('[extensões] API interna da electron-chrome-extensions mudou; leitura de QR indisponível.');
+      return;
+    }
+    const { router, store: lojaAbas } = ctx;
+
+    router.handle('tabs.captureVisibleTab', async (_evento, windowId, opcoes) => {
+      if (windowId && typeof windowId === 'object') {
+        opcoes = windowId;
+        windowId = undefined;
+      }
+      const janela = typeof windowId === 'number' && windowId >= 0 ? lojaAbas.getWindowById(windowId) : null;
+      const wc = janela ? lojaAbas.getActiveTabFromWindow(janela) : lojaAbas.getActiveTabOfCurrentWindow();
+      if (!wc || wc.isDestroyed()) throw new Error('Nenhuma aba ativa');
+      const imagem = await wc.capturePage();
+      const o = opcoes || {};
+      return o.format === 'jpeg'
+        ? `data:image/jpeg;base64,${imagem.toJPEG(o.quality ?? 92).toString('base64')}`
+        : imagem.toDataURL();
+    });
+
+    for (const nome of ['identity.getAuthToken', 'identity.launchWebAuthFlow', 'identity.removeCachedAuthToken']) {
+      router.handle(nome, async () => {
+        throw new Error('Backup em nuvem indisponível no Navegador PJe; use o backup em arquivo.');
+      });
+    }
+  }
+
+  // Reabre as janelas e abas da última sessão; a página inicial vem sempre primeiro, e uma URL
+  // passada na linha de comando entra como aba extra.
+  function abrirJanelasIniciais(urlExtra) {
+    const anteriores = store.get('restaurarSessao', true) === false ? [] : JanelaPJe.sessaoAnterior();
+    if (!anteriores.length) {
+      new JanelaPJe({ url: urlExtra || PAGINA_INICIAL });
+      return;
+    }
+    anteriores.forEach((s, i) => {
+      const urls = s.urls.filter((u) => u !== PAGINA_INICIAL);
+      if (i === 0 && urlExtra) urls.push(urlExtra);
+      new JanelaPJe({ urls: [PAGINA_INICIAL, ...urls], bounds: s.bounds, maximizada: s.maximizada });
+    });
+  }
+
+  // Preenchimento do código de verificação (src/preload/otp.js -> src/main/otp.js).
+  function configurarOtp(s) {
+    const otp = require('./otp');
+    otp.configurar(s);
+    const { ipcMain } = require('electron');
+    const emAndamento = new Map();
+
+    ipcMain.handle('otp:codigo', async (evento) => {
+      const wc = evento.sender;
+      if (!JanelaPJe.abaDeWebContents(wc) || !evento.senderFrame) return null;
+      let host;
+      try {
+        host = new URL(evento.senderFrame.url).host;
+      } catch {
+        return null;
+      }
+      // Só domínios do Judiciário: o código não é entregue a qualquer site.
+      const testeLocal = process.env.PJE_OTP_TESTE === '1' && /^localhost(:\d+)?$/.test(host);
+      if (!/(^|\.)jus\.br$/i.test(host) && !testeLocal) return null;
+      if (emAndamento.has(wc.id)) return emAndamento.get(wc.id);
+
+      const janela = JanelaPJe.deWebContents(wc);
+      const tarefa = otp
+        .codigoPara(host, janela && janela.window)
+        .then((r) => {
+          if (r.erro === 'bloqueado' && janela) {
+            dialog.showMessageBox(janela.window, {
+              type: 'info',
+              title: 'Authenticator bloqueado',
+              message: 'Desbloqueie o Authenticator para preencher o código.',
+              detail: 'Clique no ícone do Authenticator na barra de ferramentas e digite a senha dele.',
+              buttons: ['OK'],
+              noLink: true
+            });
+          }
+          return r.codigo ? { codigo: r.codigo, enviar: store.get('otpEnviarAutomatico', true) !== false } : null;
+        })
+        .catch((erro) => {
+          console.warn('[otp] falha ao obter o código:', erro.message);
+          return null;
+        })
+        .finally(() => emAndamento.delete(wc.id));
+      emAndamento.set(wc.id, tarefa);
+      return tarefa;
+    });
+  }
+
+  // chrome.commands não é disparado pela biblioteca; os atalhos do manifesto são emulados aqui.
+  const COMANDOS_EXTENSAO = { a: 'autofill', q: 'scan-qr' };
+
+  function comandoExtensao(input) {
+    if (input.type !== 'keyDown' || !(input.control || input.meta) || !input.shift || input.alt) return null;
+    return COMANDOS_EXTENSAO[String(input.key).toLowerCase()] || null;
+  }
+
+  function dispararComando(comando) {
+    if (!extensions || !extensions.ctx || !sessao) return;
+    const api = sessao.extensions || sessao;
+    for (const extensao of api.getAllExtensions()) {
+      const declarados = (extensao.manifest && extensao.manifest.commands) || {};
+      if (declarados[comando]) {
+        extensions.ctx.router.sendEvent(extensao.id, 'commands.onCommand', comando);
+      }
+    }
+  }
+
+  // ---- webContents: window.open e menu de contexto ---------------------------------------------
+
+  const ROTULOS_MENU = {
+    openInNewTab: (tipo) => `Abrir ${tipo === 'link' ? 'link' : 'mídia'} em nova aba`,
+    openInNewWindow: (tipo) => `Abrir ${tipo === 'link' ? 'link' : 'mídia'} em nova janela`,
+    copyAddress: (tipo) => `Copiar endereço ${tipo === 'link' ? 'do link' : 'da mídia'}`,
+    undo: 'Desfazer',
+    redo: 'Refazer',
+    cut: 'Recortar',
+    copy: 'Copiar',
+    delete: 'Excluir',
+    paste: 'Colar',
+    selectAll: 'Selecionar tudo',
+    back: 'Voltar',
+    forward: 'Avançar',
+    reload: 'Recarregar',
+    inspect: 'Inspecionar',
+    addToDictionary: 'Adicionar ao dicionário',
+    exitFullScreen: 'Sair da tela cheia',
+    emoji: 'Emoji'
+  };
+
+  // Popups herdam as opções da janela principal (sem moldura, com titleBarOverlay); sem
+  // sobrescrever, aparecem como uma faixa preta só com os botões do sistema.
+  function opcoesPopup() {
+    return {
+      frame: true,
+      titleBarStyle: 'default',
+      titleBarOverlay: false,
+      show: true,
+      autoHideMenuBar: true,
+      backgroundColor: '#ffffff',
+      ...(fs.existsSync(ICONE) ? { icon: ICONE } : {}),
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+    };
+  }
+
+  function atalhosPopup(win) {
+    win.webContents.on('before-input-event', (evento, input) => {
+      if (input.type !== 'keyDown') return;
+      const wc = win.webContents;
+      const ctrl = input.control || input.meta;
+      const tecla = input.key.length === 1 ? input.key.toLowerCase() : input.key;
+      let tratado = true;
+      if (tecla === 'F5' || (ctrl && tecla === 'r')) wc.reload();
+      else if (tecla === 'F12') wc.toggleDevTools();
+      else if (ctrl && (tecla === '=' || tecla === '+')) wc.setZoomFactor(Math.min(5, wc.getZoomFactor() + 0.1));
+      else if (ctrl && tecla === '-') wc.setZoomFactor(Math.max(0.25, wc.getZoomFactor() - 0.1));
+      else if (ctrl && tecla === '0') wc.setZoomFactor(1);
+      else if (ctrl && tecla === 'p') wc.print({}, () => {});
+      else tratado = false;
+      if (tratado) evento.preventDefault();
+    });
+  }
+
+  function aoCriarWebContents(_evento, wc) {
+    wc.on('before-input-event', (evento, input) => {
+      const comando = comandoExtensao(input);
+      if (!comando) return;
+      evento.preventDefault();
+      dispararComando(comando);
+    });
+
+    wc.setWindowOpenHandler((detalhes) => {
+      const { url, disposition, features } = detalhes;
+      if (disposition === 'save-to-disk') return { action: 'deny' };
+
+      // window.open com tamanho/posição: janela popup real, para preservar window.opener.
+      if (disposition === 'new-window' && features) {
+        return { action: 'allow', overrideBrowserWindowOptions: opcoesPopup() };
+      }
+
+      const ativa = disposition !== 'background-tab';
+      return {
+        action: 'allow',
+        outlivesOpener: true,
+        createWindow: (opcoes) => {
+          const janela = janelaPara(wc);
+          const tab = janela.abaDeAbertura({ webContents: opcoes.webContents, url, ativa, opener: wc });
+          return tab.webContents;
+        }
+      };
+    });
+
+    wc.on('did-create-window', (win) => {
+      win.setMenuBarVisibility(false);
+      atalhosPopup(win);
+    });
+
+    wc.on('context-menu', (_e, params) => {
+      if (!extensions) return;
+      let itensExtensao = [];
+      try {
+        itensExtensao = extensions.getContextMenuItems(wc, params);
+      } catch {
+        itensExtensao = [];
+      }
+      const menu = buildChromeContextMenu({
+        params,
+        webContents: wc,
+        labels: ROTULOS_MENU,
+        extensionMenuItems: itensExtensao,
+        openLink: (url, disposicao) => {
+          if (disposicao === 'new-window') {
+            new JanelaPJe({ url });
+            return;
+          }
+          const janela = janelaPara(wc);
+          const origem = JanelaPJe.abaDeWebContents(wc);
+          janela.novaAba(url, {
+            ativa: disposicao !== 'background-tab',
+            groupKey: origem ? origem.groupKey : null,
+            apos: origem ? origem.id : null
+          });
+        }
+      });
+      menu.popup({ frame: params.frame, sourceType: params.menuSourceType });
+    });
+  }
+
+  app.on('web-contents-created', aoCriarWebContents);
+
+  // ---- ready ----------------------------------------------------------------------------------
+
+  app.whenReady().then(async () => {
+    Menu.setApplicationMenu(null);
+
+    sessao = session.fromPartition(PARTICAO);
+
+    const ua = sessao
+      .getUserAgent()
+      .replace(/\sElectron\/\S+/g, '')
+      .replace(new RegExp(`\\s(${[app.getName(), 'navegador-pje', 'Navegador PJe']
+        .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .join('|')})/\\S+`, 'gi'), '');
+    sessao.setUserAgent(ua);
+    app.userAgentFallback = ua;
+
+    sessao.protocol.handle('pje', servirPje);
+
+    sessao.registerPreloadScript({ id: 'pje-internal', type: 'frame', filePath: PRELOAD_INTERNO });
+    sessao.registerPreloadScript({ id: 'pje-senhas', type: 'frame', filePath: PRELOAD_SENHAS });
+    sessao.registerPreloadScript({ id: 'pje-otp', type: 'frame', filePath: PRELOAD_OTP });
+    sessao.registerPreloadScript({ id: 'pje-sessao', type: 'frame', filePath: PRELOAD_SESSAO });
+    for (const tipo of ['frame', 'service-worker']) {
+      sessao.registerPreloadScript({ id: `pje-compat-${tipo}`, type: tipo, filePath: PRELOAD_COMPAT });
+    }
+
+    configurarPermissoes(sessao);
+
+    tribunais.agendarAtualizacao({ userData: app.getPath('userData'), fetcher: (url, op) => sessao.fetch(url, op), store });
+    tribunais.carregar();
+    pjeoffice.configurar(sessao);
+    // net.fetch de pjeoffice.status() usa a sessão padrão (sondas https em 8801/9000).
+    pjeoffice.configurar(session.defaultSession);
+    downloads.configurar(sessao);
+    certificates.configurar(app, store);
+
+    extensions = criarExtensoes(sessao);
+    ElectronChromeExtensions.handleCRXProtocol(sessao);
+
+    JanelaPJe.configurar({ session: sessao, extensions, store, tribunais, downloads });
+    ipcInterno.configurar({ store, tribunais, downloads, pjeoffice, abrirUrl });
+    require('./senhas-ipc').configurar({ JanelaPJe });
+    require('./sessao').configurar({ JanelaPJe, store });
+    configurarOtp(sessao);
+
+    const publicacoes = require('./publicacoes');
+    publicacoes.configurar({ session: sessao });
+    require('./publicacoes-ipc').configurar({ transmitir: ipcInterno.transmitir });
+    publicacoes.on('abrir-inicio', () => {
+      const janela = JanelaPJe.focada() || new JanelaPJe({ url: PAGINA_INICIAL });
+      if (janela.window.isMinimized()) janela.window.restore();
+      janela.window.focus();
+      janela.abrirPaginaUnica(PAGINA_INICIAL);
+    });
+
+    await carregarAuthenticator(sessao);
+
+    abrirJanelasIniciais(urlDoArgv(process.argv));
+    resolverPronto();
+  }).catch((erro) => {
+    console.error('[app] falha na inicialização:', erro);
+    app.exit(1);
+  });
+}

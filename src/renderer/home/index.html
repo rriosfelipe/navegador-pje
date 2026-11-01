@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Início — Navegador PJe</title>
+  <link rel="stylesheet" href="home.css">
+  <script src="home.js" defer></script>
+</head>
+<body>
+  <a class="pular" href="#busca">Ir para a busca de tribunal</a>
+
+  <header class="hero">
+    <div class="hero-brilho" aria-hidden="true"></div>
+    <div class="barra">
+      <div class="marca">
+        <svg class="logo" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" focusable="false">
+          <rect x="1" y="1" width="38" height="38" rx="11" class="logo-fundo"/>
+          <path d="M20 8.5 L30.5 13.5 L9.5 13.5 Z" class="logo-traco"/>
+          <rect x="11.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="18.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="25.5" y="15.5" width="3" height="11" rx="1.2" class="logo-traco"/>
+          <rect x="8.5" y="28.5" width="23" height="3" rx="1.5" class="logo-destaque"/>
+        </svg>
+        <div class="marca-texto">
+          <span class="marca-nome">Navegador <span>PJe</span></span>
+          <span class="marca-sub">Processo Judicial Eletrônico</span>
+        </div>
+      </div>
+
+      <div class="office" id="office">
+        <span class="pilula" id="office-pilula" role="status">
+          <span class="ponto" aria-hidden="true"></span>
+          <span id="office-texto">Verificando PJe Office…</span>
+        </span>
+        <p class="office-dica" id="office-dica" hidden>
+          Necessário para assinar documentos.
+          <a href="https://pjeoffice.trf3.jus.br/" id="office-link">Instalar o PJe Office</a>
+        </p>
+      </div>
+    </div>
+
+    <div class="hero-centro">
+      <h1 class="saudacao" id="saudacao">Olá</h1>
+      <p class="hero-sub">Qual tribunal você quer acessar hoje?</p>
+
+      <div class="busca" role="search">
+        <label for="busca" class="visualmente-oculto">Buscar tribunal</label>
+        <div class="busca-campo">
+          <svg class="busca-icone" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+            <path d="M15.5 15.5 L20.5 20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <input id="busca" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Tribunal, sigla ou UF — ex.: TRT 2, TJMG, SP"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-controls="sugestoes" aria-keyshortcuts="/">
+          <kbd class="atalho-tecla" title="Pressione / para buscar">/</kbd>
+        </div>
+        <ul id="sugestoes" class="sugestoes" role="listbox" aria-label="Tribunais encontrados" hidden></ul>
+      </div>
+
+      <ul id="atalhos" class="atalhos" aria-label="Atalhos para os favoritos" hidden></ul>
+    </div>
+  </header>
+
+  <main class="conteudo">
+    <section class="painel painel-seletor" aria-labelledby="titulo-seletor">
+      <h2 id="titulo-seletor" class="titulo-seletor">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="12" cy="10" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        </svg>
+        ou escolha pelo estado
+      </h2>
+      <form id="seletor" class="seletor">
+        <div class="campo">
+          <label for="estado" class="rotulo">Estado</label>
+          <select id="estado" required>
+            <option value="">Selecione o estado</option>
+          </select>
+        </div>
+        <div class="campo campo-largo">
+          <label for="tribunal" class="rotulo">Tribunal</label>
+          <select id="tribunal" required disabled>
+            <option value="">Selecione primeiro o estado</option>
+          </select>
+        </div>
+        <div class="campo-acoes">
+          <button type="button" class="botao-icone contorno" id="favoritar-selecionado" disabled
+                  aria-pressed="false" title="Adicionar aos favoritos" aria-label="Adicionar aos favoritos">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path class="estrela" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>
+            </svg>
+          </button>
+          <button type="submit" class="botao primario" id="acessar" disabled>
+            Acessar
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="painel painel-pub" id="publicacoes" aria-labelledby="titulo-pub" hidden>
+      <div class="cabecalho-secao cabecalho-pub">
+        <h2 id="titulo-pub" class="titulo-secao">
+          Publicações <span class="titulo-detalhe">(DJEN)</span>
+          <span class="contador" id="pub-contador" hidden></span>
+        </h2>
+        <span class="pub-status" id="pub-status" role="status" aria-live="polite"></span>
+        <div class="pub-acoes" id="pub-acoes" hidden>
+          <button type="button" class="botao texto" id="pub-vistas" hidden>Marcar todas como vistas</button>
+          <button type="button" class="botao texto com-icone" id="pub-atualizar">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+              <path class="traco" d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4"/>
+            </svg>
+            <span>Atualizar</span>
+          </button>
+          <button type="button" class="botao-icone" id="pub-config" aria-expanded="false"
+                  aria-controls="pub-gerenciar" title="Gerenciar números da OAB" aria-label="Gerenciar números da OAB">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="3" class="traco-fino"/>
+              <path class="traco-fino" d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.4A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.4h4l.4-2.4a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="pub-gerenciar" id="pub-gerenciar" hidden>
+        <p class="pub-gerenciar-titulo">Números da OAB acompanhados</p>
+        <ul class="pub-oabs" id="pub-oabs"></ul>
+        <form class="pub-form" id="pub-form-mais" novalidate>
+          <label class="visualmente-oculto" for="pub-numero-mais">Número da OAB</label>
+          <input id="pub-numero-mais" class="campo-texto" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="Número da OAB">
+          <label class="visualmente-oculto" for="pub-uf-mais">UF da OAB</label>
+          <select id="pub-uf-mais" class="select-uf"></select>
+          <button type="submit" class="botao secundario">Adicionar</button>
+        </form>
+      </div>
+
+      <div class="pub-convite" id="pub-convite" hidden>
+        <svg class="pub-convite-il" viewBox="0 0 120 96" width="120" height="96" aria-hidden="true" focusable="false">
+          <rect x="14" y="14" width="76" height="70" rx="10" class="il-cartao-tras"/>
+          <rect x="26" y="6" width="76" height="70" rx="10" class="il-cartao"/>
+          <rect x="38" y="20" width="36" height="6" rx="3" class="il-linha-forte"/>
+          <rect x="38" y="33" width="52" height="4.5" rx="2.25" class="il-linha"/>
+          <rect x="38" y="43" width="44" height="4.5" rx="2.25" class="il-linha"/>
+          <rect x="38" y="53" width="50" height="4.5" rx="2.25" class="il-linha"/>
+          <circle cx="98" cy="70" r="15" class="il-bolha"/>
+          <path d="M98 61.5a6 6 0 0 0-6 6v4l-2 3h16l-2-3v-4a6 6 0 0 0-6-6zM95.6 77.5a2.5 2.5 0 0 0 4.8 0" class="il-sino"/>
+        </svg>
+        <div class="pub-convite-texto">
+          <p class="pub-convite-titulo">Receba avisos das suas intimações</p>
+          <p>Cadastre seu número da OAB para ver novas intimações e publicações do Diário de Justiça Eletrônico Nacional.</p>
+          <form class="pub-form" id="pub-form" novalidate>
+            <div class="campo campo-oab">
+              <label for="pub-numero" class="rotulo">Número da OAB</label>
+              <input id="pub-numero" class="campo-texto" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="Ex.: 123456">
+            </div>
+            <div class="campo campo-uf">
+              <label for="pub-uf" class="rotulo">UF</label>
+              <select id="pub-uf" class="select-uf"></select>
+            </div>
+            <button type="submit" class="botao primario">Cadastrar</button>
+          </form>
+          <p class="pub-form-erro" id="pub-form-erro" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <p class="pub-erro" id="pub-erro" role="alert" hidden></p>
+
+      <ul class="pub-lista" id="pub-lista" aria-label="Publicações dos últimos 7 dias"></ul>
+      <button type="button" class="botao texto pub-mais" id="pub-mais" hidden>Mostrar mais</button>
+      <p class="pub-vazio" id="pub-vazio" hidden>Nenhuma publicação nos últimos 7 dias para as OABs cadastradas.</p>
+
+      <p class="pub-nota">
+        Consulta automática ao DJEN (CNJ) a cada 2 horas, com publicações dos últimos 7 dias.
+        Não substitui o acompanhamento oficial de prazos nos sistemas dos tribunais.
+      </p>
+    </section>
+
+    <div class="colunas">
+      <section class="painel" aria-labelledby="titulo-favoritos">
+        <div class="cabecalho-secao">
+          <h2 id="titulo-favoritos" class="titulo-secao">Favoritos</h2>
+        </div>
+        <ul id="favoritos" class="grade-favoritos"></ul>
+        <div id="favoritos-vazio" class="vazio" hidden>
+          <svg class="ilustracao" viewBox="0 0 160 110" width="160" height="110" aria-hidden="true" focusable="false">
+            <rect x="22" y="26" width="84" height="62" rx="12" class="il-cartao-tras"/>
+            <rect x="46" y="16" width="92" height="66" rx="12" class="il-cartao"/>
+            <rect x="46" y="16" width="92" height="7" rx="3.5" class="il-faixa"/>
+            <rect x="58" y="36" width="40" height="7" rx="3.5" class="il-linha-forte"/>
+            <rect x="58" y="50" width="62" height="5" rx="2.5" class="il-linha"/>
+            <rect x="58" y="61" width="46" height="5" rx="2.5" class="il-linha"/>
+            <circle cx="128" cy="84" r="17" class="il-bolha"/>
+            <path d="M128 74.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.7-4.6 6.5-.9z" class="il-estrela"/>
+          </svg>
+          <p class="vazio-titulo">Nenhum favorito ainda</p>
+          <p>Toque na estrela de um tribunal na busca ou no seletor para mantê-lo aqui, a um clique de distância.</p>
+        </div>
+      </section>
+
+      <section class="painel" aria-labelledby="titulo-recentes">
+        <div class="cabecalho-secao">
+          <h2 id="titulo-recentes" class="titulo-secao">Acessados recentemente</h2>
+          <button type="button" class="botao texto" id="limpar-recentes" hidden>Limpar</button>
+        </div>
+        <ul id="recentes" class="lista-recentes"></ul>
+        <div id="recentes-vazio" class="vazio" hidden>
+          <svg class="ilustracao" viewBox="0 0 160 110" width="160" height="110" aria-hidden="true" focusable="false">
+            <circle cx="80" cy="55" r="38" class="il-cartao"/>
+            <circle cx="80" cy="55" r="38" class="il-aro"/>
+            <path d="M80 33v22l14 9" class="il-ponteiro"/>
+            <circle cx="80" cy="55" r="3.5" class="il-centro"/>
+            <circle cx="30" cy="30" r="5" class="il-bolha"/>
+            <circle cx="134" cy="80" r="7" class="il-bolha"/>
+            <circle cx="128" cy="26" r="3" class="il-faixa"/>
+          </svg>
+          <p class="vazio-titulo">Nada por aqui ainda</p>
+          <p>Os tribunais que você acessar aparecerão nesta lista.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <nav aria-label="Links úteis">
+      <a href="https://docs.pje.jus.br/">Documentação do PJe</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://pjeoffice.trf3.jus.br/">PJe Office</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://www.cnj.jus.br/programas-e-acoes/processo-judicial-eletronico-pje/">CNJ — Processo Judicial Eletrônico</a>
+    </nav>
+  </footer>
+
+  <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
+</body>
+</html>

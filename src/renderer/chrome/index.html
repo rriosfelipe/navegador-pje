@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; img-src 'self' data: https: http: crx: pje: file:; style-src 'self' 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Navegador PJe</title>
+  <link rel="stylesheet" href="chrome.css">
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-avancar" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-recarregar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-parar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5"/><path d="M6 9v10h4.5v-5.5h3V19H18V9"/></symbol>
+    <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+    <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
+    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="12" cy="18.5" r="1.1"/></symbol>
+    <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></symbol>
+    <symbol id="i-globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/></symbol>
+  </svg>
+
+  <header id="faixa" role="presentation">
+    <div id="abas" role="tablist" aria-label="Abas abertas"></div>
+    <button id="btn-nova-aba" class="btn-nova-aba" type="button" aria-label="Nova aba" title="Nova aba (Ctrl+T)">
+      <svg class="ico"><use href="#i-mais"/></svg>
+    </button>
+    <div class="faixa-vazia"></div>
+  </header>
+
+  <nav id="barra" aria-label="Barra de navegação">
+    <button id="btn-voltar" class="btn" type="button" aria-label="Voltar" title="Voltar (Alt+Seta esquerda)" disabled>
+      <svg class="ico"><use href="#i-voltar"/></svg>
+    </button>
+    <button id="btn-avancar" class="btn" type="button" aria-label="Avançar" title="Avançar (Alt+Seta direita)" disabled>
+      <svg class="ico"><use href="#i-avancar"/></svg>
+    </button>
+    <button id="btn-recarregar" class="btn" type="button" aria-label="Recarregar" title="Recarregar (F5)">
+      <svg class="ico"><use href="#i-recarregar"/></svg>
+    </button>
+    <button id="btn-inicio" class="btn" type="button" aria-label="Página inicial" title="Página inicial">
+      <svg class="ico"><use href="#i-inicio"/></svg>
+    </button>
+
+    <form id="endereco" class="endereco" role="search" autocomplete="off" spellcheck="false">
+      <span id="tribunal" class="tribunal" hidden></span>
+      <span id="seguranca" class="seguranca" aria-hidden="true">
+        <svg class="ico"><use href="#i-busca"/></svg>
+      </span>
+      <input id="campo-endereco" type="text" aria-label="Endereço e pesquisa"
+             placeholder="Pesquise ou digite o endereço do PJe" autocomplete="off" spellcheck="false">
+      <span id="zoom" class="zoom" hidden></span>
+      <button id="btn-favorito" class="btn btn-favorito" type="button" aria-pressed="false"
+              aria-label="Favoritar tribunal" title="Favoritar tribunal" disabled>
+        <svg class="ico"><use href="#i-estrela"/></svg>
+      </button>
+    </form>
+
+    <browser-action-list id="acoes" alignment="bottom left" aria-label="Extensões"></browser-action-list>
+
+    <button id="btn-downloads" class="btn btn-downloads" type="button" aria-label="Downloads" title="Downloads (Ctrl+J)">
+      <svg class="anel" viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="anel-fundo" cx="16" cy="16" r="13"/>
+        <circle class="anel-progresso" cx="16" cy="16" r="13" pathLength="100"/>
+      </svg>
+      <svg class="ico"><use href="#i-download"/></svg>
+      <span class="contador" hidden></span>
+    </button>
+    <button id="btn-menu" class="btn" type="button" aria-label="Menu do navegador" aria-haspopup="menu" title="Menu">
+      <svg class="ico"><use href="#i-menu"/></svg>
+    </button>
+  </nav>
+
+  <script src="chrome.js"></script>
+</body>
+</html>

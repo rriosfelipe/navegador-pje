@@ -1,0 +1,165 @@
+'use strict'
+
+// Cofre de senhas: logins por origem, com a senha cifrada pelo safeStorage (DPAPI no Windows).
+
+const crypto = require('crypto')
+const { EventEmitter } = require('events')
+const { safeStorage } = require('electron')
+const store = require('./store')
+
+const CHAVE = 'senhas'
+const CHAVE_NUNCA = 'senhasNunca'
+
+const eventos = new EventEmitter()
+
+function origemDe(url) {
+  try {
+    const u = new URL(String(url || ''))
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.origin : null
+  } catch {
+    return null
+  }
+}
+
+let disponibilidade = null
+
+function disponivel() {
+  if (!disponibilidade) disponibilidade = safeStorage.isAsyncEncryptionAvailable().catch(() => false)
+  return disponibilidade
+}
+
+async function cifrar(texto) {
+  return (await safeStorage.encryptStringAsync(texto)).toString('base64')
+}
+
+// Se o sistema trocou a chave (shouldReEncrypt), o registro é recifrado com a nova.
+async function decifrar(registro) {
+  const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(registro.senha, 'base64'))
+  if (shouldReEncrypt) {
+    const lista = registros()
+    const r = lista.find((x) => x.id === registro.id)
+    if (r) {
+      r.senha = await cifrar(result)
+      store.set(CHAVE, lista)
+    }
+  }
+  return result
+}
+
+function registros() {
+  return store.get(CHAVE, [])
+}
+
+function gravar(lista) {
+  store.set(CHAVE, lista)
+  eventos.emit('senhas', listar())
+}
+
+function publico(r) {
+  return { id: r.id, origem: r.origem, host: new URL(r.origem).host, usuario: r.usuario, criado: r.criado, usado: r.usado || null }
+}
+
+function listar() {
+  return registros()
+    .map(publico)
+    .sort((a, b) => a.host.localeCompare(b.host) || a.usuario.localeCompare(b.usuario))
+}
+
+function doOrigem(origem) {
+  return registros().filter((r) => r.origem === origem)
+}
+
+// Compara com a senha salva do mesmo usuário: 'nova', 'igual' ou 'diferente'.
+async function situacao(origem, usuario, senha) {
+  const r = registros().find((x) => x.origem === origem && x.usuario === usuario)
+  if (!r) return 'nova'
+  try {
+    return (await decifrar(r)) === senha ? 'igual' : 'diferente'
+  } catch {
+    return 'diferente'
+  }
+}
+
+async function salvar(origem, usuario, senha) {
+  if (!(await disponivel())) throw new Error('Criptografia do sistema indisponível')
+  const cifrada = await cifrar(senha)
+  const lista = registros()
+  const agora = Date.now()
+  const existente = lista.find((x) => x.origem === origem && x.usuario === usuario)
+  if (existente) {
+    existente.senha = cifrada
+    existente.usado = agora
+  } else {
+    lista.push({ id: crypto.randomUUID(), origem, usuario, senha: cifrada, criado: agora, usado: agora })
+  }
+  gravar(lista)
+}
+
+async function senhaDe(id) {
+  const r = registros().find((x) => x.id === id)
+  return r ? decifrar(r) : null
+}
+
+// Credenciais decifradas de uma origem, para o preenchimento automático.
+async function credenciais(origem) {
+  if (!(await disponivel())) return []
+  const saida = []
+  for (const r of doOrigem(origem)) {
+    try {
+      saida.push({ id: r.id, usuario: r.usuario, senha: await decifrar(r), usado: r.usado || r.criado })
+    } catch {
+      /* cifrado por outro usuário do Windows */
+    }
+  }
+  return saida.sort((a, b) => b.usado - a.usado)
+}
+
+function marcarUso(id) {
+  const lista = registros()
+  const r = lista.find((x) => x.id === id)
+  if (!r) return
+  r.usado = Date.now()
+  store.set(CHAVE, lista)
+}
+
+function remover(id) {
+  gravar(registros().filter((r) => r.id !== id))
+  return listar()
+}
+
+function nunca() {
+  return store.get(CHAVE_NUNCA, [])
+}
+
+function ehNunca(origem) {
+  return nunca().includes(origem)
+}
+
+function adicionarNunca(origem) {
+  if (!ehNunca(origem)) store.set(CHAVE_NUNCA, [...nunca(), origem])
+  eventos.emit('senhas', listar())
+}
+
+function removerNunca(origem) {
+  store.set(CHAVE_NUNCA, nunca().filter((o) => o !== origem))
+  eventos.emit('senhas', listar())
+  return nunca()
+}
+
+module.exports = {
+  origemDe,
+  disponivel,
+  listar,
+  situacao,
+  salvar,
+  senhaDe,
+  credenciais,
+  marcarUso,
+  remover,
+  nunca,
+  ehNunca,
+  adicionarNunca,
+  removerNunca,
+  on: (evento, cb) => eventos.on(evento, cb),
+  off: (evento, cb) => eventos.off(evento, cb)
+}

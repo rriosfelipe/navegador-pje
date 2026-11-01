@@ -1,0 +1,136 @@
+:root {
+  --azul: #1f3a5f;
+  --azul-claro: #2c5282;
+  --laranja: #e9571c;
+  --fundo: #f5f7fa;
+  --superficie: #ffffff;
+  --superficie-2: #eef2f7;
+  --borda: #dde3eb;
+  --texto: #1b2533;
+  --texto-2: #5a6778;
+  --verde: #1e8e4f;
+  --perigo: #c62828;
+  --trilho: #e3e8ef;
+  --sombra: 0 1px 2px rgba(16, 32, 56, .06), 0 4px 14px rgba(16, 32, 56, .07);
+  --raio: 10px;
+  --foco: 0 0 0 3px rgba(233, 87, 28, .45);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --azul: #9cc0ea;
+    --azul-claro: #b8d3f2;
+    --fundo: #12161c;
+    --superficie: #1b2129;
+    --superficie-2: #232b35;
+    --borda: #2f3946;
+    --texto: #e6ebf1;
+    --texto-2: #9aa7b6;
+    --verde: #5fd08f;
+    --perigo: #ef6b6b;
+    --trilho: #2c3542;
+    --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 14px rgba(0, 0, 0, .25);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 14.5px; line-height: 1.45; color: var(--texto); background: var(--fundo); min-height: 100vh;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: none; box-shadow: var(--foco); border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.topo {
+  background: #1f3a5f; background-image: linear-gradient(135deg, #1f3a5f 0%, #24476f 100%);
+  color: #fff; border-bottom: 3px solid var(--laranja); position: sticky; top: 0; z-index: 2;
+}
+.topo-conteudo {
+  max-width: 920px; margin: 0 auto; padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.marca { display: flex; align-items: center; gap: 12px; }
+.marca h1 { margin: 0; font-size: 20px; font-weight: 600; }
+.logo-fundo { fill: rgba(255, 255, 255, .12); stroke: rgba(255, 255, 255, .35); stroke-width: 1; }
+.logo-traco { fill: #fff; }
+.logo-destaque { fill: var(--laranja); }
+
+.busca { position: relative; flex: 0 1 340px; }
+.busca-icone { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: rgba(255, 255, 255, .7); pointer-events: none; }
+#filtro {
+  width: 100%; height: 38px; padding: 0 12px 0 38px; font: inherit; color: #fff;
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px;
+}
+#filtro::placeholder { color: rgba(255, 255, 255, .65); }
+#filtro:focus { outline: none; background: rgba(255, 255, 255, .2); border-color: var(--laranja); box-shadow: var(--foco); }
+
+.conteudo { max-width: 920px; margin: 0 auto; padding: 18px 24px 32px; }
+.resumo { margin: 0 0 12px; color: var(--texto-2); font-size: 13px; min-height: 1.4em; }
+
+.lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.item {
+  display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center;
+  padding: 14px 16px; background: var(--superficie); border: 1px solid var(--borda);
+  border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.item.inativo .nome { color: var(--texto-2); text-decoration: line-through; }
+.tipo {
+  width: 40px; height: 48px; border-radius: 6px; display: grid; place-items: end center; padding-bottom: 6px;
+  background: var(--superficie-2); border: 1px solid var(--borda);
+  font-size: 10px; font-weight: 700; letter-spacing: .03em; color: var(--azul-claro); text-transform: uppercase;
+  position: relative; overflow: hidden;
+}
+.tipo::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--azul-claro); }
+.tipo.pdf { color: #c62828; }
+.tipo.pdf::before { background: #c62828; }
+.info { min-width: 0; }
+.nome {
+  display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--azul); cursor: pointer; text-align: left; max-width: 100%;
+}
+@media (prefers-color-scheme: light) { .nome { color: var(--azul); } }
+.nome:hover:not(:disabled) { text-decoration: underline; }
+.nome:disabled { cursor: default; color: var(--texto); }
+.url { display: block; font-size: 12px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: 12.5px; color: var(--texto-2); }
+.estado { font-weight: 600; }
+.estado-concluido { color: var(--verde); }
+.estado-cancelado, .estado-interrompido { color: var(--perigo); }
+.estado-progresso { color: var(--laranja); }
+.estado-pausado { color: var(--texto-2); }
+
+.progresso {
+  display: block; width: 100%; height: 6px; margin-top: 8px; border-radius: 999px; overflow: hidden;
+  background: var(--trilho);
+}
+.progresso > span { display: block; height: 100%; width: 0; background: var(--laranja); border-radius: 999px; transition: width .25s; }
+.progresso.indeterminado > span { width: 35%; animation: vai-vem 1.2s ease-in-out infinite; }
+.progresso.pausado > span { background: #8a96a6; }
+@keyframes vai-vem { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+
+.acoes { display: flex; gap: 4px; }
+.botao-icone {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--texto-2); cursor: pointer;
+}
+.botao-icone:hover { background: var(--superficie-2); color: var(--texto); }
+.botao-icone.perigo:hover { color: var(--perigo); }
+.botao-icone svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.vazio { text-align: center; padding: 48px 16px; color: var(--texto-2); }
+.vazio svg { color: var(--laranja); }
+.vazio p { margin: 4px 0; }
+.vazio strong { color: var(--texto); }
+
+@media (max-width: 600px) {
+  .topo-conteudo, .conteudo { padding-left: 14px; padding-right: 14px; }
+  .busca { flex: 1 1 100%; }
+  .item { grid-template-columns: 1fr; }
+  .tipo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
