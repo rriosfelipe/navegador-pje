@@ -1,5 +1,10 @@
 # Navegador PJe
 
+> **Projeto independente.** Este app não é o navegador oficial do PJe nem tem vínculo com o
+> Conselho Nacional de Justiça (CNJ) ou com os tribunais. O navegador oficial do CNJ está em
+> https://www.pje.jus.br/navegador/. "PJe" é o nome do sistema mantido pelo CNJ e aparece aqui
+> só para indicar com que sistema o app funciona.
+
 Navegador para Windows dedicado ao Processo Judicial Eletrônico, feito em Electron, com a
 extensão [Authenticator](https://github.com/Authenticator-Extension/Authenticator) embutida
 para gerar os códigos de verificação em duas etapas (TOTP) usados no login do PJe.
@@ -45,6 +50,9 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 
 ## Uso
 
+Requer Windows e Node.js (testado com a versão 24). Não há instalador publicado: o app roda a
+partir do código-fonte.
+
 ```powershell
 npm install
 npm run build:authenticator   # clona a extensão na versão fixada no script e compila em extensions/authenticator
@@ -68,6 +76,23 @@ Outros comandos:
   `activeTab`.
 - `src/main/index.js` usa a API interna `ctx` da `electron-chrome-extensions` 4.10 para
   oferecer `captureVisibleTab` e os atalhos. Revise isso ao atualizar a biblioteca.
+
+## Aviso sobre a automação
+
+O preenchimento e o envio automáticos do login e do código, e a manutenção da sessão, agem em
+nome de quem usa o app. Confira as regras de uso do seu tribunal antes de ligar esses recursos.
+Todos podem ser desligados em Configurações. O app é fornecido sem garantia, nos termos da
+licença.
+
+## Segurança
+
+Falhas de segurança devem ser relatadas em particular, como explica o [`SECURITY.md`](SECURITY.md).
+
+## Licença
+
+MIT. Veja o arquivo [`LICENSE`](LICENSE). A extensão Authenticator é baixada e compilada no
+build a partir do [repositório oficial](https://github.com/Authenticator-Extension/Authenticator)
+e segue a licença dela.
 
 ## Arquitetura
 

@@ -676,7 +676,10 @@ class JanelaPJe {
       `Chromium ${process.versions.chrome}`,
       `Node.js ${process.versions.node}`,
       `V8 ${process.versions.v8}`,
-      ext ? `Extensão Authenticator ${ext.version}` : 'Extensão Authenticator não carregada'
+      ext ? `Extensão Authenticator ${ext.version}` : 'Extensão Authenticator não carregada',
+      '',
+      'Projeto independente, sem vínculo com o CNJ ou com os tribunais.',
+      'Licença MIT. github.com/rriosfelipe/navegador-pje'
     ];
     dialog.showMessageBox(this.window, {
       type: 'info',

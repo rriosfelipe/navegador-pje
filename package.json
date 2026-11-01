@@ -5,6 +5,16 @@
   "description": "Navegador dedicado ao Processo Judicial Eletrônico (PJe), com a extensão Authenticator embutida.",
   "main": "src/main/index.js",
   "license": "MIT",
+  "private": true,
+  "author": "rriosfelipe",
+  "homepage": "https://github.com/rriosfelipe/navegador-pje",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rriosfelipe/navegador-pje.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rriosfelipe/navegador-pje/issues"
+  },
   "scripts": {
     "build:authenticator": "node scripts/build-authenticator.mjs",
     "build:preload": "node scripts/build-preload.mjs",
@@ -15,7 +25,7 @@
     "dist": "npm run build && electron-builder --win"
   },
   "build": {
-    "appId": "br.jus.pje.navegador",
+    "appId": "io.github.rriosfelipe.navegadorpje",
     "productName": "Navegador PJe",
     "files": [
       "src/**/*",
