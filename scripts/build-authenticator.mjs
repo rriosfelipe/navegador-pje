@@ -70,7 +70,13 @@ function fixarVersao() {
 // (perdidas ao reiniciar); por isso as opcionais viram obrigatórias. A sincronização de
 // relógio com www.google.com continua opcional para não fazer requisições sem o usuário pedir.
 const ORIGEM_OPCIONAL = 'https://www.google.com/';
+
+// Chave pública fixa: sem ela, o Chromium deriva o ID da extensão do caminho da pasta, e o ID
+// (e com ele os dados das contas) mudaria entre o código-fonte e cada instalação. A chave não é
+// segredo; só define o ID (godlgelljlejanohkjndgbfjfmcikghb). Não há chave privada: a extensão não é publicada.
+const CHAVE_MANIFESTO = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2PABR0WPJcVLR/bUT0p4Ip67yFG9Iyfpx2qnIL3j1NV0xZneo0feHvIHqV4n6kcUCvYhdbkkarKVF9BBN+wigGxAlIB+tGQnzKlVus9HXqUFZu6bjtSyAb+xu+PJ24k+zPZBmj666yLI2g0RQAP3h3aVSfMuVIoOcISHhbO5O/EgZWkw63De2/WtYL9j23PsvEuaupJNZhF25wVpuqI5gY6kR+B7vBSzSD7RkFJmjYeYeDgD+cvdP3bfhubfgYvHJRIpQ2PtRtNQu+CbBQBDHadgdaVYO0QHRVTRrRhpcdgH1DQcKCZCDpBxAnwR3ZHEjXZSEWQep4crTHIEgzwGmQIDAQAB';
 function adaptarManifestoElectron(m) {
+  m.key = CHAVE_MANIFESTO;
   const opcionais = m.optional_permissions || [];
   m.permissions = [...new Set([...(m.permissions || []), ...opcionais])];
   delete m.optional_permissions;

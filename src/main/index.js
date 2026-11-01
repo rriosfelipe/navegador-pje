@@ -2,6 +2,7 @@
 
 // Bootstrap do Navegador PJe: sessão, protocolo pje://, extensões, permissões e janelas.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { app, protocol, session, Menu, dialog } = require('electron');
@@ -254,12 +255,42 @@ function iniciar() {
       : path.join(RAIZ, 'extensions', 'authenticator');
   }
 
+  // ID que o Chromium dá à extensão com `key` no manifesto: SHA-256 da chave, 32 letras a-p.
+  function idDaChave(chave) {
+    const hex = crypto.createHash('sha256').update(Buffer.from(chave, 'base64')).digest('hex').slice(0, 32);
+    return [...hex].map((h) => String.fromCharCode(97 + parseInt(h, 16))).join('');
+  }
+
+  // Versões antigas carregavam a extensão sem `key`, com o ID derivado da pasta. Na primeira
+  // abertura com o ID fixo, copia as contas (chrome.storage.local) da pasta antiga mais recente.
+  // A pasta antiga fica intacta.
+  function migrarDadosAuthenticator(s, dir) {
+    try {
+      const manifesto = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+      if (!manifesto.key || !s.storagePath) return;
+      const id = idDaChave(manifesto.key);
+      const base = path.join(s.storagePath, 'Local Extension Settings');
+      const destino = path.join(base, id);
+      if (fs.existsSync(destino) || !fs.existsSync(base)) return;
+      const antigas = fs.readdirSync(base, { withFileTypes: true })
+        .filter((e) => e.isDirectory() && /^[a-p]{32}$/.test(e.name) && e.name !== id)
+        .map((e) => ({ nome: e.name, alterada: fs.statSync(path.join(base, e.name)).mtimeMs }))
+        .sort((a, b) => b.alterada - a.alterada);
+      if (!antigas.length) return;
+      fs.cpSync(path.join(base, antigas[0].nome), destino, { recursive: true });
+      console.info(`[extensões] contas do Authenticator copiadas de ${antigas[0].nome} para ${id}`);
+    } catch (erro) {
+      console.warn('[extensões] falha ao migrar os dados do Authenticator:', erro.message);
+    }
+  }
+
   async function carregarAuthenticator(s) {
     const dir = caminhoAuthenticator();
     if (!fs.existsSync(path.join(dir, 'manifest.json'))) {
       console.warn(`[extensões] Authenticator não encontrado em ${dir}. Rode "npm run build:authenticator".`);
       return null;
     }
+    migrarDadosAuthenticator(s, dir);
     const api = s.extensions || s;
     try {
       const extensao = await api.loadExtension(dir, { allowFileAccess: true });
