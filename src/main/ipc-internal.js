@@ -133,6 +133,17 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     return true;
   });
   tratarSenhas('pje:remover-senha', (id) => senhas.remover(String(id || '')));
+  tratarSenhas('pje:senhas-opcoes', () => ({
+    preencherAoAbrir: senhas.preencherAoAbrir(),
+    entrarAutomatico: senhas.entrarAutomatico()
+  }));
+  tratarSenhas('pje:senhas-preencher-ao-abrir', (ativo) => senhas.definirPreencherAoAbrir(!!ativo));
+  tratarSenhas('pje:senhas-entrar-automatico', (ativo) => senhas.definirEntrarAutomatico(!!ativo));
+
+  // Sessão do PJe: manter ativa por conta própria (ver src/main/sessao.js).
+  const sessao = require('./sessao');
+  tratarSenhas('pje:sessao-opcoes', () => ({ manterAtivo: sessao.manterAtivo() }));
+  tratarSenhas('pje:sessao-manter-ativo', (ativo) => sessao.definirManterAtivo(!!ativo));
   tratarSenhas('pje:nunca-salvar', () => senhas.nunca());
   tratarSenhas('pje:remover-nunca', (origem) => senhas.removerNunca(String(origem || '')));
   senhas.on('senhas', (lista) => transmitir('pje:senhas-atualizadas', lista));

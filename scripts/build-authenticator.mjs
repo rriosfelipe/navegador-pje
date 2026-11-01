@@ -10,6 +10,11 @@ const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fonte = path.join(raiz, 'vendor', 'Authenticator-src');
 const destino = path.join(raiz, 'extensions', 'authenticator');
 const REPO = 'https://github.com/Authenticator-Extension/Authenticator.git';
+// Versão compilada da extensão: tag e commit fixados para o build ser reproduzível e não
+// embarcar o que estiver no ramo principal no dia (a extensão guarda as sementes TOTP).
+// Ao atualizar, troque os dois valores juntos e reveja src/main/otp.js, que lê o DOM do popup
+// (`[data-x-role="entry"]`, `.issuer`, `.code`).
+const VERSAO = { tag: 'v8.0.2', commit: '6c30495bacc90ca27409f055342cb81db50c7608' };
 
 function log(msg) {
   console.log(`[authenticator] ${msg}`);
@@ -41,6 +46,24 @@ function node(script, args = [], opcoes) {
   return executar(process.execPath, [script, ...args], opcoes);
 }
 
+function saidaDe(comando, args, { cwd = fonte } = {}) {
+  const r = spawnSync(comando, args, { cwd, encoding: 'utf8', shell: process.platform === 'win32' });
+  return r.status === 0 ? String(r.stdout || '').trim() : '';
+}
+
+// Deixa vendor/Authenticator-src exatamente no commit fixado em VERSAO.
+function fixarVersao() {
+  const atual = saidaDe('git', ['rev-parse', 'HEAD']);
+  if (atual === VERSAO.commit) return;
+  log(`Fonte em ${atual || '(desconhecido)'}; trocando para ${VERSAO.tag} (${VERSAO.commit})...`);
+  exigir('git', ['fetch', '--depth', '1', 'origin', VERSAO.commit]);
+  exigir('git', ['checkout', '--force', '--detach', VERSAO.commit]);
+  // As dependências podem mudar entre versões: reinstala do zero.
+  rmSync(path.join(fonte, 'node_modules'), { recursive: true, force: true });
+  const depois = saidaDe('git', ['rev-parse', 'HEAD']);
+  if (depois !== VERSAO.commit) falhar(`não foi possível posicionar a fonte em ${VERSAO.commit} (HEAD: ${depois || '?'})`);
+}
+
 // O Electron não concede `activeTab` ao clicar no ícone, então chrome.scripting só injeta
 // o content script (autofill / scan QR) com host_permissions explícitas. Além disso,
 // electron-chrome-extensions guarda as permissões opcionais concedidas só em memória
@@ -60,10 +83,11 @@ function adaptarManifestoElectron(m) {
 
 // 1. Código-fonte e dependências
 if (!existsSync(fonte)) {
-  log('Clonando o repositório da extensão...');
+  log(`Clonando o repositório da extensão (${VERSAO.tag})...`);
   mkdirSync(path.dirname(fonte), { recursive: true });
-  exigir('git', ['clone', '--depth', '1', REPO, fonte], { cwd: raiz });
+  exigir('git', ['clone', '--depth', '1', '--branch', VERSAO.tag, REPO, fonte], { cwd: raiz });
 }
+fixarVersao();
 
 if (!existsSync(path.join(fonte, 'node_modules'))) {
   log('Instalando dependências (sem scripts, sem download do Chromium do Puppeteer)...');

@@ -14,12 +14,16 @@ const ALTURA = 230
 // Se o login não navega (AJAX), a bolha aparece mesmo assim depois deste tempo.
 const ESPERA_SEM_NAVEGACAO_MS = 3500
 
+const INTERVALO_REENVIO_MS = 2 * 60000
+
 const pendentes = new Map() // webContents.id -> { origem, usuario, senha, atualizar, timer }
+const enviados = new Map() // webContents.id -> { origem, ts } do último login enviado sozinho
 let bolha = null // { view, janela, wcId, dados }
 
+// Origem do frame que pediu, já filtrada pelo escopo do cofre (https em *.jus.br / *.gov.br).
 function origemDoRemetente(evento) {
   const frame = evento.senderFrame
-  return frame ? senhas.origemDe(frame.url) : null
+  return frame ? senhas.origemPermitida(frame.url) : null
 }
 
 function fecharBolha() {
@@ -107,10 +111,30 @@ function configurar({ JanelaPJe }) {
     })
   })
 
-  ipcMain.handle('senhas:credenciais', (evento) => {
-    if (!JanelaPJe.abaDeWebContents(evento.sender)) return []
+  // { aoAbrir: preencher sem esperar gesto, entrar: enviar o formulário depois de preencher,
+  //   lista: credenciais da origem }. O envio automático vale uma vez por origem e aba a cada
+  //   2 minutos: se a senha salva estiver errada, a página volta ao login e o navegador não
+  //   fica tentando entrar em sequência (o que travaria a conta).
+  ipcMain.handle('senhas:credenciais', async (evento) => {
+    const wc = evento.sender
+    if (!JanelaPJe.abaDeWebContents(wc)) return { aoAbrir: false, entrar: false, lista: [] }
     const origem = origemDoRemetente(evento)
-    return origem ? senhas.credenciais(origem) : []
+    const ultimo = enviados.get(wc.id)
+    const repetido = !!ultimo && ultimo.origem === origem && Date.now() - ultimo.ts < INTERVALO_REENVIO_MS
+    return {
+      aoAbrir: senhas.preencherAoAbrir(),
+      entrar: senhas.entrarAutomatico() && !repetido,
+      lista: origem ? await senhas.credenciais(origem) : []
+    }
+  })
+
+  ipcMain.on('senhas:enviado', (evento) => {
+    const wc = evento.sender
+    if (!JanelaPJe.abaDeWebContents(wc)) return
+    const origem = origemDoRemetente(evento)
+    if (!origem) return
+    enviados.set(wc.id, { origem, ts: Date.now() })
+    wc.once('destroyed', () => enviados.delete(wc.id))
   })
 
   ipcMain.on('senhas:usado', (evento, id) => {

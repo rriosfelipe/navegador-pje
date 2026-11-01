@@ -376,7 +376,8 @@ function iniciar() {
 
     ipcMain.handle('otp:codigo', async (evento) => {
       const wc = evento.sender;
-      if (!JanelaPJe.abaDeWebContents(wc) || !evento.senderFrame) return null;
+      // Só o frame principal de uma aba: um iframe de terceiro dentro da página não recebe o código.
+      if (!JanelaPJe.abaDeWebContents(wc) || !evento.senderFrame || evento.senderFrame !== wc.mainFrame) return null;
       let host;
       try {
         host = new URL(evento.senderFrame.url).host;
@@ -402,6 +403,7 @@ function iniciar() {
               noLink: true
             });
           }
+          // Envio automático ligado por padrão; desliga-se em "Senhas salvas".
           return r.codigo ? { codigo: r.codigo, enviar: store.get('otpEnviarAutomatico', true) !== false } : null;
         })
         .catch((erro) => {
@@ -593,22 +595,15 @@ function iniciar() {
 
     extensions = criarExtensoes(sessao);
     ElectronChromeExtensions.handleCRXProtocol(sessao);
+    // Depois das extensões: a sessão aceita um único ouvinte de onBeforeRequest, e este
+    // precisa ser o que fica (bloqueia páginas fora de *.jus.br de falar com o PJe Office).
+    pjeoffice.protegerRedeLocal(sessao);
 
     JanelaPJe.configurar({ session: sessao, extensions, store, tribunais, downloads });
     ipcInterno.configurar({ store, tribunais, downloads, pjeoffice, abrirUrl });
     require('./senhas-ipc').configurar({ JanelaPJe });
     require('./sessao').configurar({ JanelaPJe, store });
     configurarOtp(sessao);
-
-    const publicacoes = require('./publicacoes');
-    publicacoes.configurar({ session: sessao });
-    require('./publicacoes-ipc').configurar({ transmitir: ipcInterno.transmitir });
-    publicacoes.on('abrir-inicio', () => {
-      const janela = JanelaPJe.focada() || new JanelaPJe({ url: PAGINA_INICIAL });
-      if (janela.window.isMinimized()) janela.window.restore();
-      janela.window.focus();
-      janela.abrirPaginaUnica(PAGINA_INICIAL);
-    });
 
     await carregarAuthenticator(sessao);
 
