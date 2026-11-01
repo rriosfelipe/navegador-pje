@@ -63,6 +63,7 @@ Outros comandos:
 
 - `npm run update:tribunais` atualiza `data/` com a lista oficial do CNJ.
 - `npm run dist` gera o instalador do Windows (electron-builder, NSIS).
+- `npm run dist:assinado` gera o instalador assinado com um certificado próprio; veja [`docs/ASSINATURA.md`](docs/ASSINATURA.md).
 - `npm run build:icon` gera `assets/icon.ico` e `assets/icon.png` a partir de `assets/icon.svg`.
 - `npx electron . --perfil=C:\pasta` abre com outro perfil (útil para testes).
 
