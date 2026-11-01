@@ -543,78 +543,6 @@
     }
   }
 
-  $('otp-enviar').addEventListener('change', async () => {
-    const caixa = $('otp-enviar');
-    const desejado = caixa.checked;
-    caixa.disabled = true;
-    try {
-      const r = await api.otpEnviarAutomatico(desejado);
-      caixa.checked = typeof r === 'boolean' ? r : desejado;
-      avisar(caixa.checked
-        ? 'O formulário será enviado sozinho depois de preencher o código.'
-        : 'O código será preenchido, mas o envio fica com você.');
-    } catch {
-      caixa.checked = !desejado;
-      avisar('Não foi possível alterar a opção.');
-    } finally {
-      caixa.disabled = false;
-    }
-  });
-
-  $('senhas-ao-abrir').addEventListener('change', async () => {
-    const caixa = $('senhas-ao-abrir');
-    const desejado = caixa.checked;
-    caixa.disabled = true;
-    try {
-      const r = await api.senhasPreencherAoAbrir(desejado);
-      caixa.checked = typeof r === 'boolean' ? r : desejado;
-      avisar(caixa.checked
-        ? 'Usuário e senha entram sozinhos assim que a página de login abrir.'
-        : 'Usuário e senha só entram quando você clicar no campo.');
-    } catch {
-      caixa.checked = !desejado;
-      avisar('Não foi possível alterar a opção.');
-    } finally {
-      caixa.disabled = false;
-    }
-  });
-
-  $('senhas-entrar').addEventListener('change', async () => {
-    const caixa = $('senhas-entrar');
-    const desejado = caixa.checked;
-    caixa.disabled = true;
-    try {
-      const r = await api.senhasEntrarAutomatico(desejado);
-      caixa.checked = typeof r === 'boolean' ? r : desejado;
-      avisar(caixa.checked
-        ? 'O login será enviado sozinho depois de preencher usuário e senha.'
-        : 'Usuário e senha serão preenchidos, mas o envio fica com você.');
-    } catch {
-      caixa.checked = !desejado;
-      avisar('Não foi possível alterar a opção.');
-    } finally {
-      caixa.disabled = false;
-    }
-  });
-
-  $('sessao-manter').addEventListener('change', async () => {
-    const caixa = $('sessao-manter');
-    const desejado = caixa.checked;
-    caixa.disabled = true;
-    try {
-      const r = await api.sessaoManterAtivo(desejado);
-      caixa.checked = typeof r === 'boolean' ? r : desejado;
-      avisar(caixa.checked
-        ? 'A sessão das abas do PJe será renovada a cada 5 minutos.'
-        : 'A sessão expira no tempo normal do tribunal; o aviso continua aparecendo.');
-    } catch {
-      caixa.checked = !desejado;
-      avisar('Não foi possível alterar a opção.');
-    } finally {
-      caixa.disabled = false;
-    }
-  });
-
   // ---------- Início ----------
   function aplicarSenhas(lista) {
     senhas = Array.isArray(lista) ? lista : [];
@@ -648,31 +576,11 @@
     try { nunca = (await api.nuncaSalvar()) || []; } catch { nunca = []; }
     renderNunca();
     try {
-      const s = (await api.senhasOpcoes()) || {};
-      $('senhas-ao-abrir').checked = s.preencherAoAbrir !== false;
-      $('senhas-entrar').checked = s.entrarAutomatico !== false;
-    } catch {
-      $('senhas-ao-abrir').checked = true;
-      $('senhas-entrar').checked = true;
-    }
-    $('senhas-ao-abrir').disabled = false;
-    $('senhas-entrar').disabled = false;
-    try {
       const o = (await api.otpOpcoes()) || {};
-      $('otp-enviar').checked = o.enviarAutomatico !== false;
       vinculos = Array.isArray(o.vinculos) ? o.vinculos : [];
     } catch {
-      $('otp-enviar').checked = true;
       vinculos = [];
     }
-    $('otp-enviar').disabled = false;
     renderVinculos();
-    try {
-      const s = (await api.sessaoOpcoes()) || {};
-      $('sessao-manter').checked = s.manterAtivo !== false;
-    } catch {
-      $('sessao-manter').checked = true;
-    }
-    $('sessao-manter').disabled = false;
   })();
 })();

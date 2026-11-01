@@ -136,6 +136,7 @@ function iniciar() {
     home: path.join(DIR_RENDERER, 'home'),
     downloads: path.join(DIR_RENDERER, 'downloads'),
     senhas: path.join(DIR_RENDERER, 'senhas'),
+    configuracoes: path.join(DIR_RENDERER, 'configuracoes'),
     data: DIR_DATA
   };
 

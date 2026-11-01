@@ -42,14 +42,10 @@ if (location.protocol === 'pje:') {
     nuncaSalvar: () => ipcRenderer.invoke('pje:nunca-salvar'),
     removerNunca: (origem) => ipcRenderer.invoke('pje:remover-nunca', String(origem || '')),
     onSenhas: (cb) => ouvir('pje:senhas-atualizadas', cb),
-    senhasOpcoes: () => ipcRenderer.invoke('pje:senhas-opcoes'),
-    senhasPreencherAoAbrir: (ativo) => ipcRenderer.invoke('pje:senhas-preencher-ao-abrir', !!ativo),
-    senhasEntrarAutomatico: (ativo) => ipcRenderer.invoke('pje:senhas-entrar-automatico', !!ativo),
-    sessaoOpcoes: () => ipcRenderer.invoke('pje:sessao-opcoes'),
-    sessaoManterAtivo: (ativo) => ipcRenderer.invoke('pje:sessao-manter-ativo', !!ativo),
+    config: () => ipcRenderer.invoke('pje:config'),
+    definirConfig: (chave, valor) => ipcRenderer.invoke('pje:config-definir', String(chave || ''), !!valor),
     otpOpcoes: () => ipcRenderer.invoke('pje:otp-opcoes'),
     otpContas: () => ipcRenderer.invoke('pje:otp-contas'),
-    otpEnviarAutomatico: (ativo) => ipcRenderer.invoke('pje:otp-enviar-automatico', !!ativo),
     otpVincular: (host, conta) => ipcRenderer.invoke('pje:otp-vincular', String(host || ''), {
       issuer: String(conta && conta.issuer || ''),
       account: String(conta && conta.account || '')

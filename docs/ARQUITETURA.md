@@ -32,6 +32,8 @@ src/preload/dialog.js             preload do diálogo de certificado (window.cer
 src/renderer/chrome/              index.html, chrome.css, chrome.js  (barra de abas + toolbar)
 src/renderer/home/                index.html, home.css, home.js       (pje://inicio)
 src/renderer/downloads/           index.html, downloads.css, downloads.js (pje://downloads)
+src/renderer/senhas/              index.html, senhas.css, senhas.js   (pje://senhas)
+src/renderer/configuracoes/       index.html, configuracoes.css, configuracoes.js (pje://configuracoes)
 src/renderer/dialogs/             certificado.html, certificado.css, certificado.js
 ```
 
@@ -43,7 +45,8 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 | `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
 | `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
 | `src/preload/extensao-compat.js` | `chrome.tabs.captureVisibleTab` e `chrome.identity` (stub) para o Authenticator |
-| `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`) |
+| `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`, `pje:nunca-salvar`, `pje:remover-nunca`) |
+| `src/renderer/configuracoes/` | Página `pje://configuracoes/` (só ela lê e altera as opções: canais `pje:config`, `pje:config-definir`) |
 
 Chaves no `store`: `sessao` (janelas e abas para restaurar), `confirmarFechar`, `restaurarSessao`,
 `senhas`, `senhasNunca`, `senhasPreencherAoAbrir`, `senhasEntrarAutomatico`, `otpVinculos`,
@@ -62,6 +65,8 @@ A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `d
   `supportFetchAPI`) servindo arquivos de `src/renderer/` e `data/`:
   - `pje://inicio/` -> `src/renderer/home/index.html` (e demais arquivos do diretório)
   - `pje://downloads/` -> `src/renderer/downloads/index.html`
+  - `pje://senhas/` -> `src/renderer/senhas/index.html`
+  - `pje://configuracoes/` -> `src/renderer/configuracoes/index.html`
   - `pje://data/estados.json`, `pje://data/tribunais.json`
   - O host é o nome do diretório; caminho vazio -> `index.html`. Bloquear `..`.
 - O preload `src/preload/internal.js` é registrado na sessão (`session.registerPreloadScript`,
@@ -199,7 +204,8 @@ registra recentes, trata `setWindowOpenHandler` (links `_blank` viram abas, herd
 `page-title-updated`, `page-favicon-updated`, `did-start-loading`, `did-stop-loading`,
 `did-navigate`, `did-navigate-in-page`, menu de contexto (`electron-chrome-context-menu`
 com itens das extensões), atalhos (Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+L, F5,
-Ctrl+R, Alt+Esquerda/Direita, Ctrl+J downloads, F12 devtools da aba, Ctrl+ +/-/0 zoom).
+Ctrl+R, Alt+Esquerda/Direita, Ctrl+J downloads, Ctrl+, configurações, F12 devtools da aba,
+Ctrl+ +/-/0 zoom).
 
 ### `src/main/ipc-internal.js`
 ```js
@@ -271,6 +277,13 @@ Todos via `ipcRenderer.invoke`, canais `pje:`; os handlers validam que
 | `onFavoritos(cb)` / `onRecentes(cb)`  | eventos `pje:favoritos-atualizados` / `pje:recentes-atualizados` | lista |
 
 Eventos são enviados pelo main a todas as webContents cuja URL começa com `pje://`.
+
+### Configurações (só a página `pje://configuracoes/`)
+
+| API | canal | retorno |
+|---|---|---|
+| `config()` | `pje:config` | `{restaurarSessao, confirmarFechar, senhasPreencherAoAbrir, senhasEntrarAutomatico, otpEnviarAutomatico, sessaoManterAtivo}` (booleanos, padrão `true`) |
+| `definirConfig(chave, valor)` | `pje:config-definir` | o mesmo objeto, já atualizado; recusa chave fora da lista ou valor não booleano |
 
 ## Contrato IPC: diálogo de certificado (`src/preload/dialog.js` -> `window.certDialog`)
 
