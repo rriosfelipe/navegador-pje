@@ -17,6 +17,11 @@ const TOPO_ABAS = 80
 const TICK_MS = 30000
 // Renovação por conta própria (ligada por padrão): 5 min cobre tribunais com sessão de 15 min.
 const MANTER_ATIVO_MS = 5 * 60000
+// Sem uso real da aba (mouse/teclado do usuário) por este tempo, a renovação para: uma
+// estação deixada ligada à noite não fica com o PJe aberto indefinidamente.
+const LIMITE_PRESENCA_MS = 8 * 3600000
+// Atividade que chega do preload logo depois de um movimento sintético não conta como real.
+const JANELA_SINTETICO_MS = 3000
 
 let JanelaPJe = null
 let store = null
@@ -175,7 +180,10 @@ function ligarJanela(janela) {
 function registrarAba(wc) {
   let aba = abas.get(wc.id)
   if (aba) return aba
-  aba = { wc, host: '', origem: '', ultima: Date.now(), autenticada: false, autoRenova: false, expirada: false, dispensada: null }
+  aba = {
+    wc, host: '', origem: '', ultima: Date.now(), autenticada: false, autoRenova: false, expirada: false, dispensada: null,
+    ultimaReal: Date.now(), sintetico: 0, presencaEsgotada: false
+  }
   abas.set(wc.id, aba)
   const id = wc.id
   wc.on('did-navigate', (_e, url) => {
@@ -251,9 +259,35 @@ async function manterVivo(aba) {
   return false
 }
 
+// Movimento de mouse sintético dentro da aba: a página enxerga como presença do usuário. É o
+// que segura o PJe 2 (pjekz), que encerra a sessão por inatividade no próprio front-end e
+// renova o token sozinho enquanto vê atividade; nos PJe 1.x afasta o aviso de expiração da
+// própria página. Funciona com a aba em segundo plano.
+function simularPresenca(aba) {
+  const wc = aba.wc
+  if (wc.isDestroyed()) return
+  try {
+    aba.sintetico = Date.now()
+    wc.sendInputEvent({ type: 'mouseMove', x: 8, y: 8 })
+    wc.sendInputEvent({ type: 'mouseMove', x: 14, y: 11 })
+  } catch (erro) {
+    console.warn('[sessao] falha ao simular presença:', erro.message)
+  }
+}
+
 function manterTodas() {
+  const agora = Date.now()
   for (const aba of abas.values()) {
-    if (aba.autenticada && !aba.autoRenova && !aba.expirada) manterVivo(aba).then(() => avaliar(aba))
+    if (!aba.autenticada || aba.expirada || aba.wc.isDestroyed()) continue
+    if (agora - aba.ultimaReal > LIMITE_PRESENCA_MS) {
+      if (!aba.presencaEsgotada) {
+        aba.presencaEsgotada = true
+        console.info(`[sessao] ${aba.host}: 8 h sem uso real; a renovação automática parou nesta aba.`)
+      }
+      continue
+    }
+    simularPresenca(aba)
+    if (!aba.autoRenova) manterVivo(aba).then(() => avaliar(aba))
   }
 }
 
@@ -280,6 +314,10 @@ function configurar(deps) {
     if (!r) return
     const aba = registrarAba(r.wc)
     atualizarEstado(aba, r.u, dados)
+    if (Date.now() - aba.sintetico > JANELA_SINTETICO_MS) {
+      aba.ultimaReal = Date.now()
+      aba.presencaEsgotada = false
+    }
     // Mouse e teclado não chegam ao servidor: o usuário voltou durante o aviso, então a
     // sessão é renovada de fato.
     if (faseDe(aba, Date.now()) === 'aviso') manterVivo(aba).then(() => avaliar(aba))

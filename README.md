@@ -32,10 +32,11 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - Publicações do DJEN pelo número da OAB na página inicial, consultadas a cada 2 horas pela
   API pública do CNJ (`comunicaapi.pje.jus.br`). Não substitui o acompanhamento oficial de prazos.
 - Sessão do PJe mantida ativa: a cada 5 minutos o navegador renova, por dentro da própria
-  página, a sessão de cada aba autenticada do PJe (ligado por padrão; desliga-se em "Senhas
-  salvas"). Vale enquanto a aba estiver aberta e não passa do limite máximo que o tribunal
-  impõe à sessão. Aviso antes de a sessão expirar por inatividade, com a opção de continuar
-  conectado.
+  página, a sessão de cada aba autenticada do PJe 1.x e simula presença do usuário em todas
+  as abas do PJe, inclusive o PJe 2, que encerra por inatividade no front-end (ligado por
+  padrão; desliga-se em "Senhas salvas"). Vale enquanto a aba estiver aberta, por até 8 horas
+  sem uso real, e não passa do limite máximo que o tribunal impõe à sessão. Aviso antes de a
+  sessão expirar por inatividade, com a opção de continuar conectado.
 - Confirmação ao fechar uma janela com várias abas e reabertura das abas na próxima vez.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
