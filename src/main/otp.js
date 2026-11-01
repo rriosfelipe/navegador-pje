@@ -11,30 +11,36 @@ const store = require('./store')
 const CHAVE_VINCULOS = 'otpVinculos' // host -> { issuer, account }
 
 let sessao = null
-let leitor = null
 
 function extensao() {
   const api = sessao.extensions || sessao
   return api.getAllExtensions().find((e) => /authenticator/i.test(`${e.name} ${e.path}`)) || null
 }
 
-function obterLeitor() {
-  if (leitor && !leitor.isDestroyed()) return leitor
-  leitor = new BrowserWindow({
+// Janela oculta, criada a cada leitura e destruída no fim: se ficasse viva, impediria o app de
+// encerrar quando o usuário fecha a última janela.
+function criarLeitor() {
+  return new BrowserWindow({
     show: false,
     width: 320,
     height: 480,
     webPreferences: { session: sessao, sandbox: true, contextIsolation: true, nodeIntegration: false }
   })
-  leitor.on('closed', () => (leitor = null))
-  return leitor
 }
 
 // Lista as contas visíveis no popup: [{ issuer, account, code }] ou { bloqueado: true }.
 async function lerContas() {
   const ext = extensao()
   if (!ext) return { erro: 'Authenticator não carregado' }
-  const win = obterLeitor()
+  const win = criarLeitor()
+  try {
+    return await lerPopup(win, ext)
+  } finally {
+    if (!win.isDestroyed()) win.destroy()
+  }
+}
+
+async function lerPopup(win, ext) {
   await win.loadURL(`${ext.url}view/popup.html`)
   for (let i = 0; i < 20; i++) {
     const r = await win.webContents.executeJavaScript(`(() => {
