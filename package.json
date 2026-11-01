@@ -22,7 +22,8 @@
     "build:icon": "electron scripts/build-icon.js",
     "build": "npm run build:authenticator && npm run build:preload",
     "start": "npm run build:preload && electron .",
-    "dist": "npm run build && electron-builder --win"
+    "dist": "npm run build && electron-builder --win",
+    "dist:assinado": "node scripts/dist-assinado.mjs"
   },
   "build": {
     "appId": "io.github.rriosfelipe.navegadorpje",
@@ -46,7 +47,15 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "assets/icon.ico"
+      "icon": "assets/icon.ico",
+      "signtoolOptions": {
+        "signingHashAlgorithms": [
+          "sha256"
+        ],
+        "publisherName": [
+          "Navegador PJe (rriosfelipe)"
+        ]
+      }
     },
     "nsis": {
       "oneClick": false,
