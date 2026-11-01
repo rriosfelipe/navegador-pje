@@ -27,6 +27,9 @@
   "build": {
     "appId": "io.github.rriosfelipe.navegadorpje",
     "productName": "Navegador PJe",
+    "directories": {
+      "output": "release"
+    },
     "files": [
       "src/**/*",
       "dist/**/*",
@@ -44,6 +47,15 @@
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Navegador PJe",
+      "artifactName": "Navegador-PJe-Setup-${version}.${ext}"
     }
   },
   "dependencies": {
