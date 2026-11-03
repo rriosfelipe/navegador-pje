@@ -4,7 +4,7 @@
 (() => {
   const api = window.pje || {};
 
-  // Mensagem mostrada depois de cada mudança: [ligada, desligada].
+  // Mensagem mostrada depois de cada mudança. Interruptores: [ligada, desligada]; listas: por valor.
   const AVISOS = {
     restaurarSessao: [
       'Na próxima vez, o navegador reabre as abas que estavam abertas.',
@@ -13,6 +13,15 @@
     confirmarFechar: [
       'O navegador vai perguntar antes de fechar uma janela com várias abas.',
       'A janela fecha direto, sem perguntar.'
+    ],
+    downloadsAcao: {
+      salvar: 'Os downloads vão direto para a pasta escolhida.',
+      'perguntar-local': 'O navegador vai perguntar onde salvar cada arquivo.',
+      perguntar: 'O navegador vai perguntar se abre ou salva cada arquivo.'
+    },
+    downloadsAbrirAoConcluir: [
+      'Documentos e imagens abrem sozinhos quando o download terminar.',
+      'Os arquivos baixados não abrem sozinhos.'
     ],
     senhasPreencherAoAbrir: [
       'Usuário e senha entram sozinhos assim que a página de login abrir.',
@@ -33,6 +42,9 @@
   };
 
   const campos = [...document.querySelectorAll('[data-chave]')];
+  const pastaTexto = document.getElementById('pasta-downloads');
+  const pastaAlterar = document.getElementById('pasta-alterar');
+  const pastaPadrao = document.getElementById('pasta-padrao');
   let config = {};
   let avisoTimer = null;
 
@@ -44,19 +56,33 @@
     avisoTimer = setTimeout(() => a.classList.remove('visivel'), 2600);
   }
 
-  // Interruptor: marcado = ligado. Botões de opção de "ao abrir": "restaurar" = ligado.
+  const ehLista = (campo) => campo.dataset.tipo === 'lista';
+
+  // Lista: o valor do botão escolhido. Interruptor: marcado = ligado. "Ao abrir": "restaurar" = ligado.
   function valorDoCampo(campo) {
+    if (ehLista(campo)) return campo.value;
     return campo.type === 'radio' ? campo.value === 'restaurar' : campo.checked;
   }
 
   function mostrar(c) {
     config = c && typeof c === 'object' ? c : {};
     for (const campo of campos) {
-      const ligado = config[campo.dataset.chave] !== false;
-      if (campo.type === 'radio') campo.checked = (campo.value === 'restaurar') === ligado;
-      else campo.checked = ligado;
+      const valor = config[campo.dataset.chave];
+      if (ehLista(campo)) campo.checked = valor === campo.value;
+      else if (campo.type === 'radio') campo.checked = (campo.value === 'restaurar') === (valor !== false);
+      else campo.checked = valor !== false;
       campo.disabled = false;
     }
+    if (pastaTexto) pastaTexto.textContent = config.downloadsPasta || '—';
+    if (pastaAlterar) pastaAlterar.disabled = false;
+    if (pastaPadrao) pastaPadrao.hidden = config.downloadsPastaPadrao !== false;
+  }
+
+  function aviso(chave) {
+    const textos = AVISOS[chave];
+    if (!textos) return '';
+    if (Array.isArray(textos)) return textos[config[chave] !== false ? 0 : 1];
+    return textos[config[chave]] || '';
   }
 
   async function carregar() {
@@ -77,11 +103,35 @@
       grupo.forEach((c) => { c.disabled = true; });
       try {
         mostrar(await api.definirConfig(chave, desejado));
-        const ligado = config[chave] !== false;
-        avisar(AVISOS[chave][ligado ? 0 : 1]);
+        avisar(aviso(chave));
       } catch {
         mostrar(config);
         avisar('Não foi possível alterar a configuração.');
+      }
+    });
+  }
+
+  if (pastaAlterar) {
+    pastaAlterar.addEventListener('click', async () => {
+      const antes = config.downloadsPasta;
+      pastaAlterar.disabled = true;
+      try {
+        mostrar(await api.escolherPastaDownloads());
+        if (config.downloadsPasta !== antes) avisar('Os downloads vão para a pasta escolhida.');
+      } catch {
+        mostrar(config);
+        avisar('Não foi possível trocar a pasta.');
+      }
+    });
+  }
+
+  if (pastaPadrao) {
+    pastaPadrao.addEventListener('click', async () => {
+      try {
+        mostrar(await api.pastaDownloadsPadrao());
+        avisar('Os downloads voltaram para a pasta padrão.');
+      } catch {
+        avisar('Não foi possível trocar a pasta.');
       }
     });
   }

@@ -149,10 +149,17 @@ Trata `app.on('select-client-certificate', (event, webContents, url, list, callb
 
 ### `src/main/downloads.js`
 ```js
-module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar', cb) }
+module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar', cb),
+  opcoes(), definirAcao(v), definirAbrirAoConcluir(v), escolherPasta(), usarPastaPadrao() }
 ```
-- `session.on('will-download')`: salva em `app.getPath('downloads')/PJe` (cria a pasta)
-  sem perguntar; nome único (`arquivo (1).pdf`). Item:
+- Pasta: `downloadsPasta` no store (absoluta) ou, se vazia ou indisponível, `Downloads/PJe`.
+- `downloadsAcao`: `salvar` (direto na pasta, nome único `arquivo (1).pdf`), `perguntar-local`
+  (`item.setSaveDialogOptions`, a janela de salvar do Electron) ou `perguntar` (baixa em
+  `%TEMP%/Navegador PJe/abertos` enquanto pergunta Abrir/Salvar/Salvar como…/Cancelar e move o
+  arquivo no fim; a pasta temporária é limpa de arquivos com mais de 3 dias ao iniciar).
+- `downloadsAbrirAoConcluir` (padrão desligado) e o botão Abrir só valem para extensões de
+  documento, planilha, imagem, mídia e arquivo compactado (`EXTENSOES_ABRIVEIS`).
+- Item:
   `{id, nome, caminho, url, recebidos, total, estado: 'progresso'|'concluido'|'cancelado'|'interrompido', pausado, inicio, fim}`.
 - `acao(id, 'abrir'|'mostrar'|'cancelar'|'pausar'|'retomar'|'remover')` (`shell.openPath`,
   `shell.showItemInFolder`).
@@ -282,8 +289,10 @@ Eventos são enviados pelo main a todas as webContents cuja URL começa com `pje
 
 | API | canal | retorno |
 |---|---|---|
-| `config()` | `pje:config` | `{restaurarSessao, confirmarFechar, senhasPreencherAoAbrir, senhasEntrarAutomatico, otpEnviarAutomatico, sessaoManterAtivo}` (booleanos, padrão `true`) |
-| `definirConfig(chave, valor)` | `pje:config-definir` | o mesmo objeto, já atualizado; recusa chave fora da lista ou valor não booleano |
+| `config()` | `pje:config` | `{restaurarSessao, confirmarFechar, senhasPreencherAoAbrir, senhasEntrarAutomatico, otpEnviarAutomatico, sessaoManterAtivo, downloadsAbrirAoConcluir}` (booleanos), `downloadsAcao` (`salvar`/`perguntar-local`/`perguntar`), `downloadsPasta` e `downloadsPastaPadrao` (só leitura) |
+| `definirConfig(chave, valor)` | `pje:config-definir` | o mesmo objeto, já atualizado; recusa chave fora da lista, valor não booleano e ação fora da lista |
+| `escolherPastaDownloads()` | `pje:config-pasta-downloads` | abre a janela de escolher pasta no processo principal; devolve o objeto de `config()` |
+| `pastaDownloadsPadrao()` | `pje:config-pasta-downloads-padrao` | volta para `Downloads/PJe`; devolve o objeto de `config()` |
 
 ## Contrato IPC: diálogo de certificado (`src/preload/dialog.js` -> `window.certDialog`)
 

@@ -43,7 +43,10 @@ if (location.protocol === 'pje:') {
     removerNunca: (origem) => ipcRenderer.invoke('pje:remover-nunca', String(origem || '')),
     onSenhas: (cb) => ouvir('pje:senhas-atualizadas', cb),
     config: () => ipcRenderer.invoke('pje:config'),
-    definirConfig: (chave, valor) => ipcRenderer.invoke('pje:config-definir', String(chave || ''), !!valor),
+    definirConfig: (chave, valor) =>
+      ipcRenderer.invoke('pje:config-definir', String(chave || ''), typeof valor === 'string' ? valor : !!valor),
+    escolherPastaDownloads: () => ipcRenderer.invoke('pje:config-pasta-downloads'),
+    pastaDownloadsPadrao: () => ipcRenderer.invoke('pje:config-pasta-downloads-padrao'),
     otpOpcoes: () => ipcRenderer.invoke('pje:otp-opcoes'),
     otpContas: () => ipcRenderer.invoke('pje:otp-contas'),
     otpVincular: (host, conta) => ipcRenderer.invoke('pje:otp-vincular', String(host || ''), {
