@@ -191,6 +191,15 @@ class Tabs extends EventEmitter {
     }
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return;
     const t = this.tribunais.resolverUrl(url);
+    if (t && t.ambiguo) {
+      // Mesmo host, caminho comum aos graus (/pjekz, por exemplo): fica no grupo atual ou no do
+      // opener, se for um deles; senão, vai para o primeiro tribunal do host.
+      if (t.candidatos.includes(tab.groupKey)) return;
+      if (t.candidatos.includes(tab.openerGroupKey)) {
+        this.setGroup(tab.id, tab.openerGroupKey, tab.openerGroupLabel);
+        return;
+      }
+    }
     if (t) {
       if (tab.openerGroupKey && tab.openerGroupKey !== t.key) tab.openerGroupKey = null;
       this.setGroup(tab.id, t.key, t.label);
