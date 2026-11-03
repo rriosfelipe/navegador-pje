@@ -103,6 +103,8 @@ function tribunalDaAba(tab) {
   let t = null;
   try {
     t = deps.tribunais.resolverUrl(tab.webContents.isDestroyed() ? tab.url : tab.webContents.getURL() || tab.url);
+    // Caminho comum aos graus: o grupo da aba diz qual é o tribunal.
+    if (t && t.ambiguo && t.candidatos.includes(tab.groupKey)) t = deps.tribunais.resolverHost(tab.groupKey);
     if (!t && tab.groupKey) t = deps.tribunais.resolverHost(tab.groupKey);
   } catch {
     t = null;
@@ -328,7 +330,7 @@ class JanelaPJe {
     const { tribunais, store } = deps;
     try {
       const t = tribunais.resolverUrl(url);
-      if (t) store.registrarRecente(paraRegistro(t));
+      if (t && !t.ambiguo) store.registrarRecente(paraRegistro(t));
     } catch (erro) {
       console.warn('[janela] registrarRecente:', erro.message);
     }

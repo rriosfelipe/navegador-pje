@@ -10,7 +10,8 @@ const INTERVALO_MS = 24 * 60 * 60 * 1000
 let dirUsuario = null
 let listaEstados = null
 let porUf = null
-let porHost = null
+let porHost = null // host -> [entradas], uma por contexto (primeira parte do caminho)
+let porChave = null // chave do grupo -> entrada
 let indiceBusca = null
 
 function semAcento(texto) {
@@ -41,18 +42,43 @@ function hostDe(link) {
   }
 }
 
+// Primeira parte do caminho: "primeirograu" em https://pje.trt15.jus.br/primeirograu/login.seam.
+function contextoDe(link) {
+  try {
+    const parte = new URL(link).pathname.split('/').filter(Boolean)[0]
+    return parte ? parte.toLowerCase() : ''
+  } catch {
+    return ''
+  }
+}
+
+// Vários tribunais dividem o mesmo host e só se distinguem pelo caminho (TRT: /primeirograu e
+// /segundograu; TJs: /pje1grau e /pje2grau). Nesses hosts a chave do grupo inclui o contexto;
+// nos demais, continua sendo só o host.
 function indexar(estadosLidos, tribunaisLidos) {
   listaEstados = estadosLidos.map(({ Sigla, Nome }) => ({ Sigla, Nome }))
   porUf = tribunaisLidos
   porHost = new Map()
+  porChave = new Map()
   indiceBusca = []
   for (const [uf, lista] of Object.entries(porUf)) {
     for (const t of lista) {
       const host = hostDe(t.Link)
-      if (host && !porHost.has(host)) {
-        porHost.set(host, { key: host, label: t.Apelido, nome: t.Nome, uf, link: t.Link })
+      if (host) {
+        const contexto = contextoDe(t.Link)
+        const doHost = porHost.get(host) || []
+        if (!doHost.some((e) => e.contexto === contexto)) {
+          doHost.push({ host, contexto, label: t.Apelido, nome: t.Nome, uf, link: t.Link })
+        }
+        porHost.set(host, doHost)
       }
       indiceBusca.push({ texto: semAcento(`${t.Nome} ${t.Apelido} ${uf}`), item: { ...t, uf } })
+    }
+  }
+  for (const [host, doHost] of porHost) {
+    for (const e of doHost) {
+      e.key = doHost.length > 1 ? `${host}/${e.contexto}` : host
+      porChave.set(e.key, e)
     }
   }
 }
@@ -78,18 +104,31 @@ function tribunais() {
   return porUf
 }
 
-function resolverHost(hostname) {
-  if (!hostname) return null
+// Aceita a chave de um grupo ("pje.trt15.jus.br/segundograu") ou um host; para um host com
+// vários tribunais, devolve o primeiro da lista do CNJ.
+function resolverHost(chaveOuHost) {
+  if (!chaveOuHost) return null
   carregar()
-  const t = porHost.get(String(hostname).toLowerCase())
+  const k = String(chaveOuHost).toLowerCase()
+  const t = porChave.get(k) || (porHost.get(k) || [])[0]
   return t ? { ...t } : null
 }
 
+// Tribunal de uma URL. Num host compartilhado, o caminho decide; se o caminho não for de nenhum
+// tribunal da lista (p.ex. /pjekz, a interface nova do PJe, comum aos dois graus), devolve o
+// primeiro com `ambiguo: true` e as chaves possíveis em `candidatos`, para quem chama manter o
+// grupo que a aba já tinha.
 function resolverUrl(url) {
   try {
     const u = new URL(url)
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-    return resolverHost(u.hostname)
+    carregar()
+    const doHost = porHost.get(u.hostname.toLowerCase())
+    if (!doHost) return null
+    if (doHost.length === 1) return { ...doHost[0] }
+    const exato = doHost.find((e) => e.contexto === contextoDe(u.href))
+    if (exato) return { ...exato }
+    return { ...doHost[0], ambiguo: true, candidatos: doHost.map((e) => e.key) }
   } catch {
     return null
   }
