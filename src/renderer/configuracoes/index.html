@@ -40,7 +40,7 @@
       </span>
       <div>
         <h1 class="titulo">Configurações</h1>
-        <p class="hero-sub">Como o Navegador PJe abre, fecha e cuida do seu login</p>
+        <p class="hero-sub">Como o Navegador PJe abre, fecha, baixa arquivos e cuida do seu login</p>
       </div>
     </div>
   </header>
@@ -79,6 +79,57 @@
           <span class="opcao-detalhe">Evita perder as abas abertas por um clique sem querer no X. Religue aqui se tiver marcado "Não perguntar novamente".</span>
         </label>
         <input id="confirmar-fechar" class="interruptor" type="checkbox" role="switch" data-chave="confirmarFechar" disabled>
+      </div>
+    </section>
+
+    <section class="painel" aria-labelledby="titulo-downloads">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-downloads" class="titulo-secao">Downloads</h2>
+      </div>
+
+      <div class="pasta">
+        <div class="pasta-texto">
+          <span class="opcao-titulo">Pasta de downloads</span>
+          <span id="pasta-downloads" class="pasta-caminho">…</span>
+        </div>
+        <div class="pasta-acoes">
+          <button id="pasta-alterar" class="botao neutro" type="button" disabled>Alterar…</button>
+          <button id="pasta-padrao" class="botao texto" type="button" hidden>Usar a pasta padrão</button>
+        </div>
+      </div>
+
+      <h3 class="subtitulo-secao">Ao baixar um arquivo</h3>
+      <fieldset class="escolhas escolhas-tres">
+        <legend class="visualmente-oculto">O que fazer ao baixar um arquivo</legend>
+        <label class="escolha">
+          <input type="radio" name="ao-baixar" value="salvar" data-chave="downloadsAcao" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Salvar direto na pasta</span>
+            <span class="opcao-detalhe">O arquivo vai para a pasta acima, sem perguntar nada.</span>
+          </span>
+        </label>
+        <label class="escolha">
+          <input type="radio" name="ao-baixar" value="perguntar-local" data-chave="downloadsAcao" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Perguntar onde salvar</span>
+            <span class="opcao-detalhe">Abre a janela do Windows para escolher a pasta e o nome de cada arquivo.</span>
+          </span>
+        </label>
+        <label class="escolha">
+          <input type="radio" name="ao-baixar" value="perguntar" data-chave="downloadsAcao" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Perguntar se abre ou salva</span>
+            <span class="opcao-detalhe">Abrir mostra o arquivo sem guardá-lo; salvar leva para a pasta ou para onde você escolher.</span>
+          </span>
+        </label>
+      </fieldset>
+
+      <div class="opcao-interruptor">
+        <label for="downloads-abrir" class="opcao-texto">
+          <span class="opcao-titulo">Abrir o arquivo quando o download terminar</span>
+          <span class="opcao-detalhe">Só documentos, planilhas, imagens e arquivos compactados. Programas e scripts nunca abrem sozinhos.</span>
+        </label>
+        <input id="downloads-abrir" class="interruptor" type="checkbox" role="switch" data-chave="downloadsAbrirAoConcluir" disabled>
       </div>
     </section>
 

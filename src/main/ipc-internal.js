@@ -164,9 +164,28 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     senhasPreencherAoAbrir: { ler: () => senhas.preencherAoAbrir(), definir: (v) => senhas.definirPreencherAoAbrir(v) },
     senhasEntrarAutomatico: { ler: () => senhas.entrarAutomatico(), definir: (v) => senhas.definirEntrarAutomatico(v) },
     otpEnviarAutomatico: daStore('otpEnviarAutomatico'),
-    sessaoManterAtivo: { ler: () => sessao.manterAtivo(), definir: (v) => sessao.definirManterAtivo(v) }
+    sessaoManterAtivo: { ler: () => sessao.manterAtivo(), definir: (v) => sessao.definirManterAtivo(v) },
+    // Lista fechada: downloads.definirAcao recusa qualquer outro texto.
+    downloadsAcao: {
+      ler: () => downloads.opcoes().acao,
+      definir: (v) => downloads.definirAcao(v),
+      valido: (v) => typeof v === 'string'
+    },
+    downloadsAbrirAoConcluir: {
+      ler: () => downloads.opcoes().abrirAoConcluir,
+      definir: (v) => downloads.definirAbrirAoConcluir(v)
+    }
   };
-  const lerConfig = () => Object.fromEntries(Object.entries(OPCOES).map(([k, o]) => [k, o.ler()]));
+  // A pasta dos downloads só é lida aqui; muda pela janela de escolher pasta, aberta no processo
+  // principal, para a página nunca mandar um caminho.
+  const lerConfig = () => {
+    const d = downloads.opcoes();
+    return {
+      ...Object.fromEntries(Object.entries(OPCOES).map(([k, o]) => [k, o.ler()])),
+      downloadsPasta: d.pasta,
+      downloadsPastaPadrao: d.pastaPadrao
+    };
+  };
   const daPaginaConfig = (evento) => ((evento.senderFrame && evento.senderFrame.url) || '').startsWith('pje://configuracoes/');
   const tratarConfig = (canal, fn) =>
     tratar(canal, (evento, ...args) => {
@@ -176,8 +195,17 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   tratarConfig('pje:config', () => lerConfig());
   tratarConfig('pje:config-definir', (chave, valor) => {
     const opcao = Object.prototype.hasOwnProperty.call(OPCOES, chave) ? OPCOES[chave] : null;
-    if (!opcao || typeof valor !== 'boolean') throw new Error('Configuração inválida');
+    const valido = opcao && (opcao.valido || ((v) => typeof v === 'boolean'));
+    if (!opcao || !valido(valor)) throw new Error('Configuração inválida');
     opcao.definir(valor);
+    return lerConfig();
+  });
+  tratarConfig('pje:config-pasta-downloads', async () => {
+    await downloads.escolherPasta();
+    return lerConfig();
+  });
+  tratarConfig('pje:config-pasta-downloads-padrao', () => {
+    downloads.usarPastaPadrao();
     return lerConfig();
   });
 

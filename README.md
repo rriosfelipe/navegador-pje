@@ -23,7 +23,10 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   certificado por site.
 - Compatibilidade com o PJe Office (`127.0.0.1:8800`/`8801`) e o Shodõ (`127.0.0.1:9000`),
   com indicador de status na página inicial.
-- Gerenciador de downloads (`Ctrl+J`), que salva em `Downloads\PJe`.
+- Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
+  fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
+  arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo
+  navegador; programas e scripts nunca abrem sozinhos.
 - Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
   Windows) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
   entra sozinho em seguida; as duas coisas podem ser desligadas em Configurações.
@@ -42,8 +45,8 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   sessão expirar por inatividade, com a opção de continuar conectado.
 - Configurações (menu ⋮ ou `Ctrl+,`, página `pje://configuracoes/`): ao abrir, continuar de onde
   parou ou abrir só a página inicial; ao fechar, perguntar ou não antes de fechar uma janela com
-  várias abas; login automático (preencher, entrar e enviar o código); sessão do PJe mantida ativa.
-  Tudo ligado por padrão.
+  várias abas; downloads (pasta, perguntar onde salvar ou se abre ou salva, abrir ao terminar);
+  login automático (preencher, entrar e enviar o código); sessão do PJe mantida ativa.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.

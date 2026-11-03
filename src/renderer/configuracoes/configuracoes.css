@@ -215,6 +215,29 @@ body {
 .escolha input { margin: 2px 0 0; accent-color: var(--laranja); width: 17px; height: 17px; flex: none; }
 .escolha-texto { min-width: 0; }
 
+.escolhas-tres { grid-template-columns: repeat(3, 1fr); }
+.escolhas + .opcao-interruptor { margin-top: 14px; }
+
+/* Pasta de downloads */
+.pasta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
+.pasta-texto { flex: 1; min-width: 220px; }
+.pasta-caminho {
+  display: block; margin-top: 3px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px; color: var(--texto-2); word-break: break-all;
+}
+.pasta-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 650;
+  border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+  transition: background var(--t), color var(--t), border-color var(--t);
+}
+.botao:disabled { opacity: .55; cursor: default; }
+.botao.neutro { background: var(--superficie); color: var(--texto); border-color: var(--borda-forte); }
+.botao.neutro:hover:not(:disabled) { background: var(--superficie-3); }
+.botao.texto { background: transparent; color: var(--texto-2); }
+.botao.texto:hover:not(:disabled) { background: var(--superficie-3); color: var(--texto); }
+
 .opcao-interruptor + .opcao-interruptor { margin-top: -8px; }
 .painel > .opcao-interruptor:last-child { margin-bottom: 0; }
 .link { color: var(--laranja); font-weight: 600; text-decoration: none; border-radius: 4px; }
