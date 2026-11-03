@@ -41,7 +41,7 @@
 
   // Mesma paleta e hash (FNV-1a de "host/primeira parte do caminho") de corDoGrupo em
   // src/main/tabs.js, para o cartão ter a cor do grupo de abas do tribunal.
-  const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
+  const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#a142f4', '#007b83', '#5f6368'];
   function corDoLink(link) {
     let chave = '';
     try {

@@ -80,8 +80,8 @@
     { d: 'M12 7.8v5M12 16.2v.01' }
   ];
 
-  // Mesma paleta de corDoGrupo em src/main/tabs.js (sem o vermelho), com hash FNV-1a do host do login.
-  const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
+  // Mesma paleta de corDoGrupo em src/main/tabs.js (sem vermelho nem rosa), com hash FNV-1a do host do login.
+  const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#a142f4', '#007b83', '#5f6368'];
   function corDoHost(valor) {
     let host = '';
     try { host = new URL(valor).hostname.toLowerCase(); } catch { host = String(valor || '').toLowerCase(); }
