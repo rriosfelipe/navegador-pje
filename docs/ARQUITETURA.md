@@ -150,8 +150,13 @@ Trata `app.on('select-client-certificate', (event, webContents, url, list, callb
 ### `src/main/downloads.js`
 ```js
 module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar', cb),
-  opcoes(), definirAcao(v), definirAbrirAoConcluir(v), escolherPasta(), usarPastaPadrao() }
+  opcoes(), definirAcao(v), definirAbrirAoConcluir(v), escolherPasta(), usarPastaPadrao(),
+  salvarPdf(webContents, janela) }
 ```
+- `salvarPdf` (Ctrl+S, menu "Salvar como PDF…"): `showSaveDialog` e `webContents.printToPDF` +
+  `fs.promises.writeFile`, registrado na lista de downloads. Se a aba mostra o visualizador de PDF,
+  baixa a URL original com a janela de salvar (`pedirLocal`). Existe porque `webContents.print()`
+  com driver de PDF bloqueia o processo principal.
 - Pasta: `downloadsPasta` no store (absoluta) ou, se vazia ou indisponível, `Downloads/PJe`.
 - `downloadsAcao`: `salvar` (direto na pasta, nome único `arquivo (1).pdf`), `perguntar-local`
   (`item.setSaveDialogOptions`, a janela de salvar do Electron) ou `perguntar` (baixa em

@@ -251,10 +251,89 @@ function aparar() {
   }
 }
 
+// URLs que "Salvar como PDF" mandou baixar: o download delas pergunta onde salvar.
+const pedirLocal = new Set()
+
+const novoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+
+// A aba mostra um PDF no visualizador embutido (o frame da extensão de PDF do Chromium).
+function mostraPdf(webContents) {
+  try {
+    return webContents.mainFrame.framesInSubtree.some((f) => String(f.url).startsWith('chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/'))
+  } catch {
+    return false
+  }
+}
+
+// "Salvar como PDF" (Ctrl+S). O PDF sai do próprio Chromium (printToPDF, num processo à parte) e
+// é gravado sem bloquear: imprimir para "Microsoft Print to PDF" ou outra impressora de PDF
+// congela o app inteiro enquanto o driver grava o arquivo. Se a aba já mostra um PDF, salva o
+// arquivo original em vez de uma impressão do visualizador.
+async function salvarPdf(webContents, janela) {
+  if (!webContents || webContents.isDestroyed()) return false
+  carregar()
+  const url = webContents.getURL()
+  if (mostraPdf(webContents) && /^(https?|file|blob|data):/i.test(url)) {
+    pedirLocal.add(url)
+    webContents.downloadURL(url)
+    return true
+  }
+  const titulo = nomeSeguro(String(webContents.getTitle() || 'pagina').slice(0, 120)).replace(/\.pdf$/i, '')
+  const r = await caixa(janela || janelaPara(webContents), 'showSaveDialog', {
+    title: 'Salvar como PDF',
+    defaultPath: path.join(pastaDestino(), `${titulo}.pdf`),
+    buttonLabel: 'Salvar',
+    filters: [{ name: 'Documento PDF', extensions: ['pdf'] }]
+  })
+  if (r.canceled || !r.filePath || webContents.isDestroyed()) return false
+  const caminho = /\.pdf$/i.test(r.filePath) ? r.filePath : `${r.filePath}.pdf`
+  const registro = {
+    id: novoId(),
+    nome: path.basename(caminho),
+    caminho,
+    url,
+    recebidos: 0,
+    total: 0,
+    estado: 'progresso',
+    pausado: false,
+    inicio: Date.now(),
+    fim: null,
+  }
+  itens.unshift(registro)
+  aparar()
+  agendarEmissao(true)
+  try {
+    const dados = await webContents.printToPDF({ printBackground: true, preferCSSPageSize: true })
+    await fs.promises.writeFile(caminho, dados)
+    registro.recebidos = registro.total = dados.length
+    registro.estado = 'concluido'
+    persistir()
+  } catch (erro) {
+    registro.estado = 'interrompido'
+    console.warn('[downloads] falha ao salvar o PDF:', erro.message)
+    caixa(janela || janelaPara(webContents), 'showMessageBox', {
+      type: 'error',
+      title: 'Salvar como PDF',
+      message: 'Não foi possível salvar o PDF.',
+      detail: erro.message,
+      buttons: ['OK'],
+      noLink: true
+    }).catch(() => {})
+  }
+  registro.fim = Date.now()
+  agendarEmissao(true)
+  if (registro.estado === 'concluido' && abrirAoConcluir()) {
+    const erro = await shell.openPath(caminho)
+    if (erro) console.warn('[downloads] não foi possível abrir:', erro)
+  }
+  return registro.estado === 'concluido'
+}
+
 function aoBaixar(event, item, webContents) {
   carregar()
   const nomeOriginal = nomeSeguro(item.getFilename())
-  const modo = acaoAoBaixar()
+  const cadeia = typeof item.getURLChain === 'function' ? item.getURLChain() : [item.getURL()]
+  const modo = cadeia.some((u) => pedirLocal.delete(u)) ? 'perguntar-local' : acaoAoBaixar()
   // "perguntar": baixa numa pasta temporária enquanto a pessoa decide; o arquivo é movido depois.
   // "perguntar-local": o próprio Electron mostra a janela de salvar (setSaveDialogOptions).
   let reservado = null
@@ -272,7 +351,7 @@ function aoBaixar(event, item, webContents) {
   const caminho = reservado || path.join(pastaDestino(), nomeOriginal)
   const decisao = modo === 'perguntar' ? perguntarAbrirOuSalvar(nomeOriginal, webContents) : Promise.resolve(null)
 
-  const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+  const id = novoId()
   const registro = {
     id,
     nome: path.basename(caminho),
@@ -428,6 +507,7 @@ module.exports = {
   definirAbrirAoConcluir,
   escolherPasta,
   usarPastaPadrao,
+  salvarPdf,
   on: (evento, cb) => eventos.on(evento, cb),
   off: (evento, cb) => eventos.off(evento, cb),
   EventEmitter: eventos,

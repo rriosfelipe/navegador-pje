@@ -517,6 +517,7 @@ function iniciar() {
       else if (ctrl && tecla === '-') wc.setZoomFactor(Math.max(0.25, wc.getZoomFactor() - 0.1));
       else if (ctrl && tecla === '0') wc.setZoomFactor(1);
       else if (ctrl && tecla === 'p') wc.print({}, () => {});
+      else if (ctrl && tecla === 's') downloads.salvarPdf(wc, win);
       else tratado = false;
       if (tratado) evento.preventDefault();
     });
