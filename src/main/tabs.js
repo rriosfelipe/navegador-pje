@@ -7,8 +7,9 @@ const { WebContentsView } = require('electron');
 
 const TOOLBAR_HEIGHT = 80;
 
-// Cores dos grupos (mesma ordem/tons dos grupos do Chrome).
-const PALETA = ['#1a73e8', '#d93025', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
+// Cores dos grupos (tons dos grupos do Chrome, sem o vermelho). A mesma paleta está em
+// src/renderer/home/home.js e src/renderer/senhas/senhas.js.
+const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
 
 function corDoGrupo(key) {
   let h = 2166136261;
@@ -260,7 +261,8 @@ class Tabs extends EventEmitter {
           key: tab.groupKey,
           label: this.rotulos.get(tab.groupKey) || tab.groupLabel || tab.groupKey,
           nome: tribunal ? tribunal.nome : undefined,
-          cor: corDoGrupo(tab.groupKey),
+          // Mesma chave de cor da página inicial: host + primeira parte do caminho do tribunal.
+          cor: corDoGrupo(tribunal && tribunal.host ? `${tribunal.host}/${tribunal.contexto || ''}` : tab.groupKey),
           recolhido: this.recolhidos.has(tab.groupKey)
         });
       }

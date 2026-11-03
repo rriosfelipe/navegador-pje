@@ -39,14 +39,17 @@
   const D_FECHAR = 'M7 7 L17 17 M17 7 L7 17';
   const D_SETA = 'M9 6l6 6-6 6';
 
-  // Mesma paleta e hash (FNV-1a do hostname) de corDoGrupo em src/main/tabs.js,
-  // para o cartão ter a cor do grupo de guias do tribunal.
-  const PALETA = ['#1a73e8', '#d93025', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
+  // Mesma paleta e hash (FNV-1a de "host/primeira parte do caminho") de corDoGrupo em
+  // src/main/tabs.js, para o cartão ter a cor do grupo de abas do tribunal.
+  const PALETA = ['#1a73e8', '#f9ab00', '#188038', '#d01884', '#a142f4', '#007b83', '#5f6368'];
   function corDoLink(link) {
-    let host = '';
-    try { host = new URL(link).hostname.toLowerCase(); } catch { host = String(link || ''); }
+    let chave = '';
+    try {
+      const u = new URL(link);
+      chave = `${u.hostname.toLowerCase()}/${(u.pathname.split('/').filter(Boolean)[0] || '').toLowerCase()}`;
+    } catch { chave = String(link || ''); }
     let h = 2166136261;
-    for (const c of host) {
+    for (const c of chave) {
       h ^= c.codePointAt(0);
       h = Math.imul(h, 16777619) >>> 0;
     }
