@@ -47,6 +47,10 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   parou ou abrir só a página inicial; ao fechar, perguntar ou não antes de fechar uma janela com
   várias abas; downloads (pasta, perguntar onde salvar ou se abre ou salva, abrir ao terminar);
   login automático (preencher, entrar e enviar o código); sessão do PJe mantida ativa.
+- Salvar como PDF (menu ⋮ ou `Ctrl+S`): gera o PDF da aba sem passar por impressora. Imprimir
+  (`Ctrl+P`) para "Microsoft Print to PDF" ou outra impressora de PDF congela o app enquanto o
+  driver grava o arquivo; o `Ctrl+P` fica para impressoras de papel. Numa aba que já mostra um
+  PDF, salva o arquivo original.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.

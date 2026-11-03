@@ -604,6 +604,7 @@ class JanelaPJe {
     else if (ctrl && !alt && (tecla === '-' || tecla === '_')) this.zoom(-1);
     else if (ctrl && !alt && tecla === '0') this.zoom(0);
     else if (ctrl && !alt && !shift && tecla === 'p') wc && wc.print({}, () => {});
+    else if (ctrl && !alt && !shift && tecla === 's') wc && deps.downloads.salvarPdf(wc, this.window);
     else if (tecla === 'F11') this.window.setFullScreen(!this.window.isFullScreen());
     else if (tecla === 'Escape' && daInterface && wc && wc.isLoading()) wc.stop();
     else tratado = false;
@@ -640,6 +641,8 @@ class JanelaPJe {
       { label: 'Tamanho original (100%)', accelerator: 'CmdOrCtrl+0', registerAccelerator: false, enabled: !!wc, click: () => this.zoom(0) },
       { type: 'separator' },
       { label: 'Imprimir…', accelerator: 'CmdOrCtrl+P', registerAccelerator: false, enabled: !!wc, click: () => wc.print({}, () => {}) },
+      // Para gerar PDF, sem passar pela impressora "Microsoft Print to PDF" (que congela o app).
+      { label: 'Salvar como PDF…', accelerator: 'CmdOrCtrl+S', registerAccelerator: false, enabled: !!wc, click: () => deps.downloads.salvarPdf(wc, this.window) },
       { type: 'separator' },
       { label: 'Ferramentas do desenvolvedor (aba)', accelerator: 'F12', registerAccelerator: false, enabled: !!wc, click: () => wc.toggleDevTools() },
       {
