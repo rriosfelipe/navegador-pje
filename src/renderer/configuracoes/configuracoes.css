@@ -216,6 +216,9 @@ body {
 .escolha-texto { min-width: 0; }
 
 .escolhas-tres { grid-template-columns: repeat(3, 1fr); }
+.escolhas-quatro { grid-template-columns: repeat(4, 1fr); }
+.opcao-interruptor + .subtitulo-secao { margin-top: 18px; }
+@media (max-width: 960px) { .escolhas-quatro { grid-template-columns: 1fr 1fr; } }
 .escolhas + .opcao-interruptor { margin-top: 14px; }
 
 /* Pasta de downloads */

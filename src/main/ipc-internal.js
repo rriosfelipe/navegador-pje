@@ -165,6 +165,12 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     senhasEntrarAutomatico: { ler: () => senhas.entrarAutomatico(), definir: (v) => senhas.definirEntrarAutomatico(v) },
     otpEnviarAutomatico: daStore('otpEnviarAutomatico'),
     sessaoManterAtivo: { ler: () => sessao.manterAtivo(), definir: (v) => sessao.definirManterAtivo(v) },
+    // Horas sem uso real até a renovação parar: "8", "12", "24" ou "0" (sem limite).
+    sessaoLimiteHoras: {
+      ler: () => String(sessao.limiteHoras()),
+      definir: (v) => sessao.definirLimiteHoras(v),
+      valido: (v) => typeof v === 'string' && sessao.LIMITES_HORAS.map(String).includes(v)
+    },
     // Lista fechada: downloads.definirAcao recusa qualquer outro texto.
     downloadsAcao: {
       ler: () => downloads.opcoes().acao,

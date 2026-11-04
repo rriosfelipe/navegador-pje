@@ -35,6 +35,12 @@
       'O código será enviado sozinho depois de preenchido.',
       'O código será preenchido, mas o envio fica com você.'
     ],
+    sessaoLimiteHoras: {
+      8: 'A renovação para depois de 8 horas sem uso.',
+      12: 'A renovação para depois de 12 horas sem uso.',
+      24: 'A renovação para depois de 24 horas sem uso.',
+      0: 'A renovação segue enquanto a aba do PJe estiver aberta.'
+    },
     sessaoManterAtivo: [
       'A sessão das abas do PJe será renovada a cada 5 minutos.',
       'A sessão expira no tempo normal do tribunal; o aviso continua aparecendo.'

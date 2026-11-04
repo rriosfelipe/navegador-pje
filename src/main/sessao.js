@@ -17,9 +17,11 @@ const TOPO_ABAS = 80
 const TICK_MS = 30000
 // Renovação por conta própria (ligada por padrão): 5 min cobre tribunais com sessão de 15 min.
 const MANTER_ATIVO_MS = 5 * 60000
-// Sem uso real da aba (mouse/teclado do usuário) por este tempo, a renovação para: uma
-// estação deixada ligada à noite não fica com o PJe aberto indefinidamente.
-const LIMITE_PRESENCA_MS = 8 * 3600000
+// Sem uso real da aba (mouse/teclado do usuário) pelo tempo escolhido em Configurações, a
+// renovação para: uma estação deixada ligada à noite não fica com o PJe aberto indefinidamente.
+// 0 = sem limite (a renovação segue enquanto a aba estiver aberta).
+const LIMITES_HORAS = [8, 12, 24, 0]
+const LIMITE_PADRAO_HORAS = 8
 // Atividade que chega do preload logo depois de um movimento sintético não conta como real.
 const JANELA_SINTETICO_MS = 3000
 
@@ -275,17 +277,32 @@ function simularPresenca(aba) {
   }
 }
 
+function limiteHoras() {
+  const v = Number(store && store.get('sessaoLimiteHoras', LIMITE_PADRAO_HORAS))
+  return LIMITES_HORAS.includes(v) ? v : LIMITE_PADRAO_HORAS
+}
+
+function definirLimiteHoras(valor) {
+  const v = Number(valor)
+  if (!LIMITES_HORAS.includes(v)) throw new Error('Limite de sessão inválido')
+  if (store) store.set('sessaoLimiteHoras', v)
+  return v
+}
+
 function manterTodas() {
   const agora = Date.now()
+  const horas = limiteHoras()
   for (const aba of abas.values()) {
     if (!aba.autenticada || aba.expirada || aba.wc.isDestroyed()) continue
-    if (agora - aba.ultimaReal > LIMITE_PRESENCA_MS) {
+    if (horas && agora - aba.ultimaReal > horas * 3600000) {
       if (!aba.presencaEsgotada) {
         aba.presencaEsgotada = true
-        console.info(`[sessao] ${aba.host}: 8 h sem uso real; a renovação automática parou nesta aba.`)
+        console.info(`[sessao] ${aba.host}: ${horas} h sem uso real; a renovação automática parou nesta aba.`)
       }
       continue
     }
+    // Limite aumentado em Configurações: a aba volta a ser renovada se a sessão ainda vale.
+    aba.presencaEsgotada = false
     simularPresenca(aba)
     if (!aba.autoRenova) manterVivo(aba).then(() => avaliar(aba))
   }
@@ -372,4 +389,4 @@ function fechar() {
   for (const id of [...faixas.keys()]) fecharFaixa(id)
 }
 
-module.exports = { configurar, fechar, manterAtivo, definirManterAtivo }
+module.exports = { configurar, fechar, manterAtivo, definirManterAtivo, limiteHoras, definirLimiteHoras, LIMITES_HORAS }
