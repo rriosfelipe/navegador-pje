@@ -41,7 +41,8 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   página, a sessão de cada aba autenticada do PJe 1.x e simula presença do usuário em todas
   as abas do PJe, inclusive o PJe 2, que encerra por inatividade no front-end (ligado por
   padrão; desliga-se em Configurações). Vale enquanto a aba estiver aberta, por até 8 horas
-  sem uso real, e não passa do limite máximo que o tribunal impõe à sessão. Aviso antes de a
+  sem uso real (12 h, 24 h ou sem limite, em Configurações), e não passa do limite máximo que o
+  tribunal impõe à sessão. Aviso antes de a
   sessão expirar por inatividade, com a opção de continuar conectado.
 - Configurações (menu ⋮ ou `Ctrl+,`, página `pje://configuracoes/`): ao abrir, continuar de onde
   parou ou abrir só a página inicial; ao fechar, perguntar ou não antes de fechar uma janela com

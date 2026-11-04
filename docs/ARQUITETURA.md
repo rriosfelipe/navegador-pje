@@ -294,7 +294,7 @@ Eventos são enviados pelo main a todas as webContents cuja URL começa com `pje
 
 | API | canal | retorno |
 |---|---|---|
-| `config()` | `pje:config` | `{restaurarSessao, confirmarFechar, senhasPreencherAoAbrir, senhasEntrarAutomatico, otpEnviarAutomatico, sessaoManterAtivo, downloadsAbrirAoConcluir}` (booleanos), `downloadsAcao` (`salvar`/`perguntar-local`/`perguntar`), `downloadsPasta` e `downloadsPastaPadrao` (só leitura) |
+| `config()` | `pje:config` | `{restaurarSessao, confirmarFechar, senhasPreencherAoAbrir, senhasEntrarAutomatico, otpEnviarAutomatico, sessaoManterAtivo, downloadsAbrirAoConcluir}` (booleanos), `sessaoLimiteHoras` (`8`/`12`/`24`/`0` = sem limite), `downloadsAcao` (`salvar`/`perguntar-local`/`perguntar`), `downloadsPasta` e `downloadsPastaPadrao` (só leitura) |
 | `definirConfig(chave, valor)` | `pje:config-definir` | o mesmo objeto, já atualizado; recusa chave fora da lista, valor não booleano e ação fora da lista |
 | `escolherPastaDownloads()` | `pje:config-pasta-downloads` | abre a janela de escolher pasta no processo principal; devolve o objeto de `config()` |
 | `pastaDownloadsPadrao()` | `pje:config-pasta-downloads-padrao` | volta para `Downloads/PJe`; devolve o objeto de `config()` |

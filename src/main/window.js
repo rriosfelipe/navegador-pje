@@ -651,6 +651,8 @@ class JanelaPJe {
         click: () => this.inspecionarExtensao(ext)
       },
       { type: 'separator' },
+      // Teste: a API do painel do advogado responde com a sessão do app? (não grava nada)
+      { label: 'Testar leitura do painel do PJe', click: () => require('./painel').testar(this.window, JanelaPJe.todas().flatMap((j) => j.tabs.lista.map((t) => t.webContents))) },
       { label: `Sobre o ${NOME}`, click: () => this.sobre() }
     ];
     Menu.buildFromTemplate(modelo).popup({ window: this.window, x: Math.round(x) || 0, y: Math.round(y) || 0 });
