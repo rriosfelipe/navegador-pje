@@ -5,7 +5,7 @@
 > https://www.pje.jus.br/navegador/. "PJe" é o nome do sistema mantido pelo CNJ e aparece aqui
 > só para indicar com que sistema o app funciona.
 
-Navegador para Windows dedicado ao Processo Judicial Eletrônico, feito em Electron, com a
+Navegador para Windows e Linux dedicado ao Processo Judicial Eletrônico, feito em Electron, com a
 extensão [Authenticator](https://github.com/Authenticator-Extension/Authenticator) embutida
 para gerar os códigos de verificação em duas etapas (TOTP) usados no login do PJe.
 
@@ -28,7 +28,7 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo
   navegador; programas e scripts nunca abrem sozinhos.
 - Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
-  Windows) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
+  Windows ou pelo chaveiro do sistema no Linux) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
   entra sozinho em seguida; as duas coisas podem ser desligadas em Configurações.
   Só atua em `https` de `.jus.br` e `.gov.br`. Se a senha salva estiver errada, o envio
   automático não se repete por 2 minutos na mesma aba.
@@ -58,7 +58,8 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 
 ## Uso
 
-Requer Windows e Node.js (testado com a versão 24). Não há instalador publicado: o app roda a
+Requer Windows ou Linux e Node.js (testado com a versão 24). No Linux, veja
+[`docs/LINUX.md`](docs/LINUX.md) (instalação e certificado digital pelo NSS). Não há instalador publicado: o app roda a
 partir do código-fonte.
 
 ```powershell
@@ -71,6 +72,7 @@ Outros comandos:
 
 - `npm run update:tribunais` atualiza `data/` com a lista oficial do CNJ.
 - `npm run dist` gera o instalador do Windows (electron-builder, NSIS).
+- `npm run dist:linux` gera o `.deb` e o AppImage (numa máquina Linux ou no WSL 2).
 - `npm run dist:assinado` gera o instalador assinado com um certificado próprio; veja [`docs/ASSINATURA.md`](docs/ASSINATURA.md).
 - `npm run build:icon` gera `assets/icon.ico` e `assets/icon.png` a partir de `assets/icon.svg`.
 - `npx electron . --perfil=C:\pasta` abre com outro perfil (útil para testes).

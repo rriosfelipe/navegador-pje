@@ -1,6 +1,7 @@
 'use strict'
 
-// Cofre de senhas: logins por origem, com a senha cifrada pelo safeStorage (DPAPI no Windows).
+// Cofre de senhas: logins por origem, com a senha cifrada pelo safeStorage (DPAPI no Windows,
+// chaveiro do sistema no Linux).
 
 const crypto = require('crypto')
 const { EventEmitter } = require('events')
@@ -41,8 +42,32 @@ function origemPermitida(url) {
 
 let disponibilidade = null
 
+// No Linux, sem chaveiro do sistema (GNOME Keyring, KWallet), o Chromium cai no backend
+// "basic_text", que cifra com uma chave fixa conhecida: na prática, senha em texto puro.
+// Nesse caso o cofre fica desligado, como se não houvesse criptografia.
+function chaveDoSistemaFraca() {
+  if (process.platform !== 'linux') return false
+  try {
+    const backend = safeStorage.getSelectedStorageBackend()
+    return backend === 'basic_text' || backend === 'unknown'
+  } catch {
+    return true
+  }
+}
+
 function disponivel() {
-  if (!disponibilidade) disponibilidade = safeStorage.isAsyncEncryptionAvailable().catch(() => false)
+  if (!disponibilidade) {
+    disponibilidade = safeStorage
+      .isAsyncEncryptionAvailable()
+      .then((ok) => {
+        if (ok && chaveDoSistemaFraca()) {
+          console.warn('[senhas] sem chaveiro do sistema (backend basic_text); o cofre não grava senhas.')
+          return false
+        }
+        return ok
+      })
+      .catch(() => false)
+  }
   return disponibilidade
 }
 

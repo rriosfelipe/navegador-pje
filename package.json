@@ -4,9 +4,13 @@
   "version": "0.2.5",
   "description": "Navegador dedicado ao Processo Judicial Eletrônico (PJe), com a extensão Authenticator embutida.",
   "main": "src/main/index.js",
+  "desktopName": "navegador-pje.desktop",
   "license": "MIT",
   "private": true,
-  "author": "rriosfelipe",
+  "author": {
+    "name": "rriosfelipe",
+    "email": "289092871+rriosfelipe@users.noreply.github.com"
+  },
   "homepage": "https://github.com/rriosfelipe/navegador-pje",
   "repository": {
     "type": "git",
@@ -23,7 +27,8 @@
     "build": "npm run build:authenticator && npm run build:preload",
     "start": "npm run build:preload && electron .",
     "dist": "npm run build && electron-builder --win",
-    "dist:assinado": "node scripts/dist-assinado.mjs"
+    "dist:assinado": "node scripts/dist-assinado.mjs",
+    "dist:linux": "npm run build && electron-builder --linux"
   },
   "build": {
     "appId": "io.github.rriosfelipe.navegadorpje",
@@ -56,6 +61,43 @@
           "Navegador PJe (rriosfelipe)"
         ]
       }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "assets/icon.png",
+      "executableName": "navegador-pje",
+      "syncDesktopName": true,
+      "category": "Office",
+      "synopsis": "Navegador dedicado ao PJe",
+      "maintainer": "rriosfelipe <289092871+rriosfelipe@users.noreply.github.com>",
+      "artifactName": "Navegador-PJe-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "Name": "Navegador PJe",
+          "Comment": "Navegador dedicado ao Processo Judicial Eletrônico"
+        }
+      }
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libasound2",
+        "libgbm1"
+      ],
+      "recommends": [
+        "libnss3-tools"
+      ]
     },
     "nsis": {
       "oneClick": false,
