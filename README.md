@@ -23,6 +23,11 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   certificado por site.
 - Compatibilidade com o PJe Office (`127.0.0.1:8800`/`8801`) e o Shodõ (`127.0.0.1:9000`),
   com indicador de status na página inicial.
+- Botões **Depósito** e **Custas** na barra: abrem a guia oficial numa aba nova com o número do
+  processo da aba atual (ou o que estiver selecionado na página) já preenchido. Custas: GRU JT
+  (`gru.jt.jus.br`), com tribunal, categoria e serviço escolhidos. Depósito recursal: pergunta o
+  banco e abre o SisconDJ (Banco do Brasil) ou o SIF (Caixa) do TRT. CPF/CNPJ, valor, conferência
+  e emissão ficam com você; nada é enviado sozinho.
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
   arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo

@@ -417,6 +417,31 @@ button {
 
 #btn-inicio { margin-right: 4px; }
 
+/* Guias de depósito recursal e de custas: botões com texto, para não virar ícone a decifrar. */
+.btn-guia {
+  flex: none;
+  height: 30px;
+  padding: 0 10px 0 8px;
+  margin-left: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 15px;
+  color: var(--texto);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--rapido) ease, transform var(--rapido) ease;
+}
+.btn-guia .ico { width: 17px; height: 17px; color: var(--icone); }
+.btn-guia:hover { background: var(--hover); }
+.btn-guia:active { background: var(--ativo); transform: scale(0.97); }
+#btn-custas { margin-right: 4px; }
+@media (max-width: 760px) {
+  .btn-guia span { display: none; }
+  .btn-guia { padding: 0 7px; }
+}
+
 .endereco {
   flex: 1 1 auto;
   min-width: 120px;

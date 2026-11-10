@@ -44,6 +44,7 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 | `src/main/senhas.js`, `senhas-ipc.js`, `src/preload/senhas.js`, `bolha.js` | Cofre de senhas (safeStorage assíncrono), captura do login e bolha "Salvar senha?" |
 | `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
 | `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
+| `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), abre a GRU JT, o SisconDJ do TRT (tabela por TRT) ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
 | `src/preload/extensao-compat.js` | `chrome.tabs.captureVisibleTab` e `chrome.identity` (stub) para o Authenticator |
 | `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`, `pje:nunca-salvar`, `pje:remover-nunca`) |
 | `src/renderer/configuracoes/` | Página `pje://configuracoes/` (só ela lê e altera as opções: canais `pje:config`, `pje:config-definir`) |
@@ -238,6 +239,7 @@ Do renderer para o main (`ipcRenderer.invoke` / `send`), canais prefixados `chro
 | `alternarGrupo(key)`              | `chrome:alternar-grupo`    | `{key}` |
 | `navegar(texto)`                  | `chrome:navegar`           | `{texto}` (URL, host ou busca -> se não for URL, busca no Google) |
 | `voltar()` `avancar()` `recarregar()` `parar()` `inicio()` | `chrome:voltar` ... `chrome:inicio` | — |
+| `abrirGuia(tipo)`                 | `chrome:guia`              | `{tipo: 'deposito' | 'custas'}` |
 | `alternarFavorito()`              | `chrome:alternar-favorito` | — (tribunal da aba ativa) |
 | `abrirDownloads()`                | `chrome:abrir-downloads`   | — |
 | `abrirMenu(x, y)`                 | `chrome:menu`              | `{x, y}` (menu nativo: nova janela, zoom, imprimir, devtools, sobre) |

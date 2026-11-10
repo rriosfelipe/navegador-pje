@@ -745,6 +745,11 @@ function registrarIpc() {
   );
   tratar('chrome:alternar-favorito', (j) => j.alternarFavorito());
   tratar('chrome:abrir-downloads', (j) => j.abrirDownloads());
+  tratar('chrome:guia', (j, p) => {
+    const tipo = p.tipo === 'custas' ? 'custas' : p.tipo === 'deposito' ? 'deposito' : null;
+    if (!tipo) return undefined;
+    return require('./guias').abrir(j, tipo).catch((erro) => console.warn('[guias]', erro.message));
+  });
   tratar('chrome:menu', (j, p) => j.abrirMenu(Number(p.x), Number(p.y)));
   tratar('chrome:pronto', (j) => {
     j.uiPronta = true;
