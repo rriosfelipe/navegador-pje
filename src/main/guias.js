@@ -9,6 +9,23 @@
 // emissão ficam com o usuário; nada é enviado sozinho.
 
 const { dialog } = require('electron')
+const store = require('./store')
+
+// Banco da guia de depósito: "perguntar" a cada vez, "bb" ou "caixa". Sem valor gravado (primeiro
+// uso), o diálogo vem com "usar sempre este banco" marcado; a troca fica em Configurações.
+const BANCOS = ['perguntar', 'bb', 'caixa']
+const CHAVE_BANCO = 'depositoBanco'
+
+function bancoPadrao() {
+  const v = store.get(CHAVE_BANCO)
+  return BANCOS.includes(v) ? v : 'perguntar'
+}
+
+function definirBancoPadrao(valor) {
+  if (!BANCOS.includes(valor)) throw new Error('Banco inválido')
+  store.set(CHAVE_BANCO, valor)
+  return valor
+}
 
 const URL_GRU = 'https://gru.jt.jus.br/gru'
 
@@ -226,22 +243,30 @@ async function abrir(janela, tipo) {
     })
     return
   }
-  const { response } = await dialog.showMessageBox(janela.window, {
-    type: 'question',
-    title: 'Guia de depósito recursal',
-    message: processo ? `Processo ${processo.numero} (TRT da ${trt}ª Região)` : `TRT da ${trt}ª Região`,
-    detail: processo
-      ? 'Em qual banco emitir a guia? Ela abre numa aba nova com o número do processo preenchido. ' +
-        'O depositante, o valor e a emissão ficam com você.'
-      : 'O número do processo não foi encontrado nesta aba (dica: selecione o número na página antes ' +
-        'de clicar). Em qual banco abrir a guia? O número, o depositante, o valor e a emissão ficam com você.',
-    buttons: ['Banco do Brasil (SisconDJ)', 'Caixa (SIF)', 'Cancelar'],
-    defaultId: 0,
-    cancelId: 2,
-    noLink: true
-  })
-  if (response === 2) return
-  const bb = response === 0
+  let banco = bancoPadrao()
+  if (banco === 'perguntar') {
+    const primeiraVez = !BANCOS.includes(store.get(CHAVE_BANCO))
+    const { response, checkboxChecked } = await dialog.showMessageBox(janela.window, {
+      type: 'question',
+      title: 'Guia de depósito recursal',
+      message: processo ? `Processo ${processo.numero} (TRT da ${trt}ª Região)` : `TRT da ${trt}ª Região`,
+      detail: processo
+        ? 'Em qual banco emitir a guia? Ela abre numa aba nova com o número do processo preenchido. ' +
+          'O depositante, o valor e a emissão ficam com você.'
+        : 'O número do processo não foi encontrado nesta aba (dica: selecione o número na página antes ' +
+          'de clicar). Em qual banco abrir a guia? O número, o depositante, o valor e a emissão ficam com você.',
+      buttons: ['Banco do Brasil (SisconDJ)', 'Caixa (SIF)', 'Cancelar'],
+      defaultId: 0,
+      cancelId: 2,
+      checkboxLabel: 'Usar sempre este banco (dá para trocar em Configurações)',
+      checkboxChecked: primeiraVez,
+      noLink: true
+    })
+    if (response === 2) return
+    banco = response === 0 ? 'bb' : 'caixa'
+    if (checkboxChecked) definirBancoPadrao(banco)
+  }
+  const bb = banco === 'bb'
   if (bb && !SISCONDJ[trt]) {
     // Sem endereço do SisconDJ deste TRT: portal nacional do BB, sem preenchimento.
     novaAba(URL_BB_DEPOSITOS)
@@ -260,4 +285,4 @@ async function abrir(janela, tipo) {
   await digitarNoCampo(tab.webContents, bb ? CAMPO_SISCONDJ : CAMPO_SIF, processo.numero)
 }
 
-module.exports = { abrir, acharCnj, trtDe }
+module.exports = { abrir, acharCnj, trtDe, bancoPadrao, definirBancoPadrao, BANCOS }

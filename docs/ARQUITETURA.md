@@ -52,7 +52,8 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 Chaves no `store`: `sessao` (janelas e abas para restaurar), `confirmarFechar`, `restaurarSessao`,
 `senhas`, `senhasNunca`, `senhasPreencherAoAbrir`, `senhasEntrarAutomatico`, `otpVinculos`,
 `otpEnviarAutomatico`,
-`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`.
+`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`,
+`depositoBanco` (`perguntar`/`bb`/`caixa`; sem valor = primeiro uso, diálogo com "usar sempre" marcado).
 
 A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `data/`.
 

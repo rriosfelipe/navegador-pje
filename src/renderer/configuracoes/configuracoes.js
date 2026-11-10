@@ -23,6 +23,11 @@
       'Documentos e imagens abrem sozinhos quando o download terminar.',
       'Os arquivos baixados não abrem sozinhos.'
     ],
+    depositoBanco: {
+      bb: 'A guia de depósito abre direto no Banco do Brasil.',
+      caixa: 'A guia de depósito abre direto na Caixa.',
+      perguntar: 'O botão Depósito vai perguntar o banco a cada vez.'
+    },
     senhasPreencherAoAbrir: [
       'Usuário e senha entram sozinhos assim que a página de login abrir.',
       'Usuário e senha só entram quando você clicar no campo.'
