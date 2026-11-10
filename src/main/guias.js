@@ -2,55 +2,16 @@
 
 // Guias da Justiça do Trabalho a partir do processo aberto na aba:
 // - custas: GRU JT (gru.jt.jus.br), com tribunal, categoria "Judicial", serviço "Custas
-//   Judiciais - JT" e número do processo preenchidos;
-// - depósito recursal: guia de depósito judicial do TRT, pelo Banco do Brasil (SisconDJ) ou pela
-//   Caixa (SIF), com o número do processo preenchido.
-// O navegador só abre a página oficial e preenche esses campos. CPF/CNPJ, valor, conferência e
-// emissão ficam com o usuário; nada é enviado sozinho.
+//   Judiciais - JT", número do processo e CPF/CNPJ do reclamado preenchidos;
+// - depósito recursal: SIF do TRT (pje.trtNN.jus.br/sif), com o número do processo. O próprio SIF
+//   oferece Caixa ou Banco do Brasil depois de validar o processo.
+// O navegador só abre a página oficial e preenche esses campos. Valor, conferência e emissão
+// ficam com o usuário; nada é enviado sozinho.
 
 const { dialog } = require('electron')
-const store = require('./store')
-
-// Banco da guia de depósito: "perguntar" a cada vez, "bb" ou "caixa". Sem valor gravado (primeiro
-// uso), o diálogo vem com "usar sempre este banco" marcado; a troca fica em Configurações.
-const BANCOS = ['perguntar', 'bb', 'caixa']
-const CHAVE_BANCO = 'depositoBanco'
-
-function bancoPadrao() {
-  const v = store.get(CHAVE_BANCO)
-  return BANCOS.includes(v) ? v : 'perguntar'
-}
-
-function definirBancoPadrao(valor) {
-  if (!BANCOS.includes(valor)) throw new Error('Banco inválido')
-  store.set(CHAVE_BANCO, valor)
-  return valor
-}
 
 const URL_GRU = 'https://gru.jt.jus.br/gru'
-
-// SIF (Caixa): sistema satélite do PJe, mesmo endereço em todos os TRTs que o publicam.
 const urlSif = (trt) => `https://pje.trt${trt}.jus.br/sif/boleto/novo`
-
-// SisconDJ (Banco do Brasil): cada TRT tem o seu endereço, sem padrão único. Levantado nas
-// páginas de guias dos tribunais em 9/11/2026. TRT sem endereço conhecido usa o portal de
-// depósitos judiciais do BB (que não recebe o número do processo pelo navegador).
-const SISCONDJ = {
-  1: 'https://pje.trt1.jus.br/siscondj/pages/guia/publica/',
-  2: 'https://alvaraeletronico.trt2.jus.br/portaltrtsp/pages/guia/publica/',
-  3: 'https://siscondj.trt3.jus.br/portaltrtmg/pages/guia/publica/',
-  5: 'https://siscondj.trt5.jus.br/siscondj/pages/guia/publica/',
-  7: 'https://pje.trt7.jus.br/siscondj/pages/guia/publica/',
-  9: 'https://www.trt9.jus.br/siscondjtrtpr/pages/guia/publica/',
-  12: 'https://siscondj.trt12.jus.br/siscondj/pages/guia/publica/',
-  13: 'https://siscondj.trt13.jus.br/siscondj/pages/guia/publica/',
-  15: 'https://siscondj.trt15.jus.br/portaltrt15/pages/guia/publica/',
-  17: 'https://pje.trt17.jus.br/siscondj/pages/guia/publica/',
-  21: 'https://pje.trt21.jus.br/alvaraeletronico/pages/guia/publica/',
-  23: 'https://siscondj.trt23.jus.br/siscondj/pages/guia/publica/',
-  24: 'https://siscondj.trt24.jus.br/siscondj/pages/guia/publica/'
-}
-const URL_BB_DEPOSITOS = 'https://www63.bb.com.br/portalbb/djo/id/IdDeposito,802,4647,4648,0,1.bbx'
 
 const TEMPO_PAGINA_MS = 25000
 
@@ -78,17 +39,17 @@ function acharCnj(texto) {
   return null
 }
 
-// Texto selecionado em qualquer quadro da aba; título e cabeçalho do quadro principal.
+// Texto selecionado em qualquer quadro da aba; título, cabeçalho e id da página do processo.
 const LER_SELECAO = `String(window.getSelection ? window.getSelection() : '').slice(0, 2000)`
 const LER_PAGINA = `(() => {
-  const naPaginaDoProcesso = /\\/processo\\/\\d+/.test(location.pathname + location.hash);
+  const m = /\\/processo\\/(\\d+)/.exec(location.pathname + location.hash);
   let cabecalho = '';
-  if (naPaginaDoProcesso) {
+  if (m) {
     const h = document.querySelector('pje-cabecalho-processo, pje-cabecalho, [class*="cabecalho"], header');
     cabecalho = (h && h.innerText) || '';
     if (!/\\d{7}-\\d{2}\\.\\d{4}\\.5\\.\\d{2}\\.\\d{4}/.test(cabecalho)) cabecalho = document.body ? document.body.innerText.slice(0, 4000) : '';
   }
-  return { titulo: document.title || '', cabecalho: cabecalho.slice(0, 4000) };
+  return { titulo: document.title || '', cabecalho: cabecalho.slice(0, 4000), idProcesso: m ? m[1] : null };
 })()`
 
 async function executar(alvo, codigo) {
@@ -108,13 +69,16 @@ async function processoDaAba(wc) {
   } catch {
     quadros = [wc.mainFrame]
   }
+  const pagina = (await executar(wc.mainFrame, LER_PAGINA)) || {}
+  const daPagina = acharCnj(pagina.titulo) || acharCnj(pagina.cabecalho)
+  const idProcesso = pagina.idProcesso || null
   for (const q of quadros) {
     const achado = acharCnj(await executar(q, LER_SELECAO))
-    if (achado) return achado
+    // Número selecionado de outro processo (no painel, por exemplo): as partes desta página não
+    // são dele, e a guia sai sem CPF/CNPJ.
+    if (achado) return { ...achado, idProcesso, partesDaPagina: !!daPagina && daPagina.numero === achado.numero }
   }
-  const pagina = await executar(wc.mainFrame, LER_PAGINA)
-  if (!pagina) return null
-  return acharCnj(pagina.titulo) || acharCnj(pagina.cabecalho)
+  return daPagina ? { ...daPagina, idProcesso, partesDaPagina: true } : null
 }
 
 // TRT pelo número do processo; sem número, pelo endereço da aba (pje.trtNN.jus.br).
@@ -123,6 +87,117 @@ function trtDe(processo, url) {
   const m = /^https:\/\/[a-z0-9.-]*\btrt(\d{1,2})\.jus\.br\//i.exec(String(url || ''))
   const n = m ? Number(m[1]) : 0
   return n >= 1 && n <= 24 ? n : null
+}
+
+// ---- partes (para o CPF/CNPJ de quem paga as custas) ----------------------------------------
+
+const soDigitos = (v) => String(v || '').replace(/\D/g, '')
+
+function formatarDocumento(d) {
+  if (d.length === 14) return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`
+  if (d.length === 11) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`
+  return d
+}
+
+function poloDe(valor) {
+  const v = String(valor || '').toUpperCase()
+  if (v === 'A' || v.startsWith('ATIV')) return 'ativo'
+  if (v === 'P' || v.startsWith('PASSIV')) return 'passivo'
+  if (v === 'T' || v.startsWith('TERC') || v.startsWith('OUTR')) return 'outros'
+  return null
+}
+
+const CAMPOS_DOCUMENTO = ['documento', 'numeroDocumento', 'documentoPrincipal', 'cpfCnpj', 'cnpj', 'cpf', 'login']
+const CAMPOS_NOME = ['nome', 'nomeParte', 'nomePessoa', 'razaoSocial']
+// Advogados e procuradores ficam fora: o CPF deles não é de quem paga as custas.
+const CHAVE_REPRESENTANTE = /represent|advog|procurad/i
+
+// Resposta de /pje-comum-api/api/processos/id/{id}/partes. O formato não é documentado; o
+// leitor aceita tanto { ATIVO: [...], PASSIVO: [...] } quanto uma lista com o campo "polo".
+function partesDaApi(dados) {
+  const partes = []
+  const visitar = (no, polo, profundidade) => {
+    if (!no || profundidade > 6) return
+    if (Array.isArray(no)) return no.forEach((x) => visitar(x, polo, profundidade + 1))
+    if (typeof no !== 'object') return
+    const poloProprio = poloDe(no.polo || no.tipoPolo || no.poloParte) || polo
+    const papel = [no.tipo, no.tipoParte, no.papel, no.tipoParticipacao].filter((v) => typeof v === 'string').join(' ')
+    if (CHAVE_REPRESENTANTE.test(papel)) return
+    const docCampo = CAMPOS_DOCUMENTO.map((c) => no[c]).find((v) => [11, 14].includes(soDigitos(v).length))
+    const nome = CAMPOS_NOME.map((c) => no[c]).find((v) => typeof v === 'string' && v.trim())
+    if (docCampo && nome) partes.push({ polo: poloProprio, nome: nome.trim(), documento: soDigitos(docCampo) })
+    for (const [chave, valor] of Object.entries(no)) {
+      if (CHAVE_REPRESENTANTE.test(chave) || !valor || typeof valor !== 'object') continue
+      visitar(valor, poloDe(chave) || poloProprio, profundidade + 1)
+    }
+  }
+  visitar(dados, null, 0)
+  return partes
+}
+
+// Plano B: o quadro "Polo Passivo" aberto na tela do processo (clique no número do processo).
+// Só o trecho do polo passivo; CNPJ primeiro (advogado não tem CNPJ), senão o primeiro CPF, que
+// é o da parte (os advogados vêm depois dela).
+function partesDoTexto(texto) {
+  const t = String(texto || '')
+  const inicio = t.search(/polo\s+passivo/i)
+  if (inicio < 0) return []
+  const resto = t.slice(inicio)
+  const fim = resto.slice(12).search(/outros\s+interessados|polo\s+ativo/i)
+  const trecho = fim >= 0 ? resto.slice(0, fim + 12) : resto.slice(0, 4000)
+  const cnpjs = [...trecho.matchAll(/CNPJ:?\s*([\d./-]{14,18})/gi)].map((m) => soDigitos(m[1])).filter((d) => d.length === 14)
+  const docs = cnpjs.length ? cnpjs : [...trecho.matchAll(/CPF:?\s*([\d.-]{11,14})/gi)].slice(0, 1).map((m) => soDigitos(m[1]))
+  return [...new Set(docs)].map((documento) => {
+    const antes = trecho.slice(0, trecho.indexOf(formatarDocumento(documento)) >= 0 ? trecho.indexOf(formatarDocumento(documento)) : 0)
+    const linhas = antes.split('\n').map((l) => l.trim()).filter((l) => l && !/^(cnpj|cpf|r[ée]u|polo)/i.test(l))
+    return { polo: 'passivo', nome: linhas[linhas.length - 1] || formatarDocumento(documento), documento }
+  })
+}
+
+const LER_PARTES = (url) => `(async () => {
+  try {
+    const r = await fetch(${JSON.stringify(url)}, { credentials: 'include', headers: { Accept: 'application/json' } });
+    if (!r.ok) return { status: r.status };
+    return { dados: await r.json() };
+  } catch (e) {
+    return { erro: String((e && e.message) || e) };
+  }
+})()`
+const LER_TEXTO = `document.body ? document.body.innerText.slice(0, 60000) : ''`
+
+// Partes do polo passivo do processo aberto, sem repetir documento.
+async function reclamados(wc, processo) {
+  let partes = []
+  if (!processo || !processo.partesDaPagina) return []
+  if (processo.idProcesso) {
+    try {
+      const origem = new URL(wc.getURL()).origin
+      const r = await executar(wc.mainFrame, LER_PARTES(`${origem}/pje-comum-api/api/processos/id/${processo.idProcesso}/partes`))
+      if (r && r.dados) partes = partesDaApi(r.dados)
+      else console.warn('[guias] partes do processo indisponíveis:', r ? r.status || r.erro : 'sem resposta')
+    } catch (erro) {
+      console.warn('[guias] partes do processo:', erro.message)
+    }
+  }
+  if (!partes.some((p) => p.polo === 'passivo')) partes = partesDoTexto(await executar(wc.mainFrame, LER_TEXTO))
+  const vistos = new Set()
+  return partes.filter((p) => p.polo === 'passivo' && !vistos.has(p.documento) && vistos.add(p.documento))
+}
+
+// Um reclamado: ele. Vários: o usuário escolhe (ou deixa em branco).
+async function escolherPagador(janela, lista) {
+  if (lista.length <= 1) return lista[0] || null
+  const opcoes = lista.slice(0, 5)
+  const { response } = await dialog.showMessageBox(janela, {
+    type: 'question',
+    title: 'Guia de custas',
+    message: 'Quem paga as custas?',
+    detail: 'O processo tem mais de um reclamado. O CPF/CNPJ escolhido vai para a guia.',
+    buttons: [...opcoes.map((p) => `${p.nome} (${formatarDocumento(p.documento)})`), 'Deixar em branco'],
+    cancelId: opcoes.length,
+    noLink: true
+  })
+  return opcoes[response] || null
 }
 
 // ---- preenchimento ---------------------------------------------------------------------------
@@ -145,8 +220,8 @@ function aposCarregar(wc) {
   })
 }
 
-// Código executado na página: espera o campo aparecer (as três páginas são Angular ou carregam
-// por script), foca e seleciona o conteúdo. Devolve true quando o campo está pronto para o texto.
+// Código executado na página: espera o campo aparecer (as páginas são Angular), foca e seleciona
+// o conteúdo. Devolve true quando o campo está pronto para o texto.
 function codigoFocar(seletorJs) {
   return `(async () => {
     const achar = () => { try { return (${seletorJs})(); } catch { return null; } };
@@ -190,14 +265,14 @@ function codigoGru(trtTexto) {
   })()`
 }
 
-const CAMPO_GRU = `() => document.getElementById('referencia')`
-const CAMPO_SISCONDJ = `() => document.getElementById('txt_numeroProcesso')`
+const CAMPO_GRU_PROCESSO = `() => document.getElementById('referencia')`
+const CAMPO_GRU_DOCUMENTO = `() => document.getElementById('cnpjCpf')`
 const CAMPO_SIF = `() => {
   const f = [...document.querySelectorAll('mat-form-field')].find((x) => /n[uú]mero do processo/i.test(x.innerText));
   return (f && f.querySelector('input')) || document.querySelector('input[id^="mat-input"]');
 }`
 
-// Digita o número como se fosse o usuário (respeita as máscaras dos campos).
+// Digita o texto como se fosse o usuário (respeita as máscaras dos campos).
 async function digitarNoCampo(wc, seletorJs, texto) {
   if (!texto || wc.isDestroyed()) return false
   const pronto = await executar(wc.mainFrame, codigoFocar(seletorJs))
@@ -224,11 +299,15 @@ async function abrir(janela, tipo) {
   const novaAba = (url) => janela.novaAba(url, atual ? { groupKey: atual.groupKey, apos: atual.id } : {})
 
   if (tipo === 'custas') {
+    // As partes são lidas antes de trocar de aba, na página do processo.
+    const pagador = processo && wc ? await escolherPagador(janela.window, await reclamados(wc, processo)) : null
     const tab = novaAba(URL_GRU)
     if (!(await aposCarregar(tab.webContents))) return
     const ug = trt ? `Tribunal Regional do Trabalho da ${trt}ª Região` : null
     const escolhas = await executar(tab.webContents.mainFrame, codigoGru(ug))
-    if (processo && escolhas && escolhas.servico) await digitarNoCampo(tab.webContents, CAMPO_GRU, processo.numero)
+    if (!escolhas || !escolhas.servico) return
+    if (processo) await digitarNoCampo(tab.webContents, CAMPO_GRU_PROCESSO, processo.numero)
+    if (pagador) await digitarNoCampo(tab.webContents, CAMPO_GRU_DOCUMENTO, formatarDocumento(pagador.documento))
     return
   }
 
@@ -239,50 +318,13 @@ async function abrir(janela, tipo) {
       message: 'Não encontrei o processo nesta aba.',
       detail:
         'Abra o processo no PJe do TRT, ou selecione o número do processo na página, e clique de novo. ' +
-        'A guia de depósito é emitida no sistema do banco de cada TRT.'
+        'A guia de depósito é emitida no SIF do TRT, que oferece Caixa ou Banco do Brasil.'
     })
     return
   }
-  let banco = bancoPadrao()
-  if (banco === 'perguntar') {
-    const primeiraVez = !BANCOS.includes(store.get(CHAVE_BANCO))
-    const { response, checkboxChecked } = await dialog.showMessageBox(janela.window, {
-      type: 'question',
-      title: 'Guia de depósito recursal',
-      message: processo ? `Processo ${processo.numero} (TRT da ${trt}ª Região)` : `TRT da ${trt}ª Região`,
-      detail: processo
-        ? 'Em qual banco emitir a guia? Ela abre numa aba nova com o número do processo preenchido. ' +
-          'O depositante, o valor e a emissão ficam com você.'
-        : 'O número do processo não foi encontrado nesta aba (dica: selecione o número na página antes ' +
-          'de clicar). Em qual banco abrir a guia? O número, o depositante, o valor e a emissão ficam com você.',
-      buttons: ['Banco do Brasil (SisconDJ)', 'Caixa (SIF)', 'Cancelar'],
-      defaultId: 0,
-      cancelId: 2,
-      checkboxLabel: 'Usar sempre este banco (dá para trocar em Configurações)',
-      checkboxChecked: primeiraVez,
-      noLink: true
-    })
-    if (response === 2) return
-    banco = response === 0 ? 'bb' : 'caixa'
-    if (checkboxChecked) definirBancoPadrao(banco)
-  }
-  const bb = banco === 'bb'
-  if (bb && !SISCONDJ[trt]) {
-    // Sem endereço do SisconDJ deste TRT: portal nacional do BB, sem preenchimento.
-    novaAba(URL_BB_DEPOSITOS)
-    await avisar(janela.window, {
-      title: 'Guia de depósito recursal',
-      message: `O endereço do SisconDJ do TRT da ${trt}ª Região não está cadastrado no navegador.`,
-      detail:
-        'Abri o portal de depósitos judiciais do Banco do Brasil. Preencha o número do processo ' +
-        (processo ? `(${processo.numero}) ` : '') +
-        'por lá, ou use a opção Caixa (SIF), que em alguns TRTs também emite boleto do Banco do Brasil.'
-    })
-    return
-  }
-  const tab = novaAba(bb ? SISCONDJ[trt] : urlSif(trt))
+  const tab = novaAba(urlSif(trt))
   if (!processo || !(await aposCarregar(tab.webContents))) return
-  await digitarNoCampo(tab.webContents, bb ? CAMPO_SISCONDJ : CAMPO_SIF, processo.numero)
+  await digitarNoCampo(tab.webContents, CAMPO_SIF, processo.numero)
 }
 
-module.exports = { abrir, acharCnj, trtDe, bancoPadrao, definirBancoPadrao, BANCOS }
+module.exports = { abrir, acharCnj, trtDe, partesDaApi, partesDoTexto, formatarDocumento }

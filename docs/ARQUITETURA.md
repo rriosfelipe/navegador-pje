@@ -44,7 +44,7 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 | `src/main/senhas.js`, `senhas-ipc.js`, `src/preload/senhas.js`, `bolha.js` | Cofre de senhas (safeStorage assíncrono), captura do login e bolha "Salvar senha?" |
 | `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
 | `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
-| `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), abre a GRU JT, o SisconDJ do TRT (tabela por TRT) ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
+| `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), lê o polo passivo em `/pje-comum-api/api/processos/id/{id}/partes` (ou no quadro de partes aberto na tela) para o CPF/CNPJ da GRU, abre a GRU JT ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
 | `src/preload/extensao-compat.js` | `chrome.tabs.captureVisibleTab` e `chrome.identity` (stub) para o Authenticator |
 | `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`, `pje:nunca-salvar`, `pje:remover-nunca`) |
 | `src/renderer/configuracoes/` | Página `pje://configuracoes/` (só ela lê e altera as opções: canais `pje:config`, `pje:config-definir`) |
@@ -52,8 +52,7 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 Chaves no `store`: `sessao` (janelas e abas para restaurar), `confirmarFechar`, `restaurarSessao`,
 `senhas`, `senhasNunca`, `senhasPreencherAoAbrir`, `senhasEntrarAutomatico`, `otpVinculos`,
 `otpEnviarAutomatico`,
-`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`,
-`depositoBanco` (`perguntar`/`bb`/`caixa`; sem valor = primeiro uso, diálogo com "usar sempre" marcado).
+`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`.
 
 A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `data/`.
 

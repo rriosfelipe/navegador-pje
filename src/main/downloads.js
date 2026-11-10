@@ -158,13 +158,38 @@ async function perguntarAbrirOuSalvar(nome, webContents) {
   }
 }
 
+// Extensão do nome original ('.pdf'), em minúsculas; '' se não houver.
+const extensaoDe = (nome) => path.extname(String(nome || '')).toLowerCase()
+
+// Filtro com a extensão do arquivo: a janela do Windows a mostra no tipo e a acrescenta
+// quando a pessoa digita só o nome.
+function filtrosPara(nome) {
+  const ext = extensaoDe(nome).slice(1)
+  return ext
+    ? [{ name: `Arquivo ${ext.toUpperCase()}`, extensions: [ext] }, { name: 'Todos os arquivos', extensions: ['*'] }]
+    : undefined
+}
+
+// Ao renomear, é fácil apagar o ".pdf" junto com o nome. Se o caminho escolhido não termina com a
+// extensão original, ela volta (sem sobrescrever um arquivo que já exista com esse nome).
+function comExtensao(caminho, nomeOriginal) {
+  const ext = extensaoDe(nomeOriginal)
+  if (!ext || !caminho || caminho.toLowerCase().endsWith(ext)) return caminho
+  const completo = caminho.replace(/[. ]+$/, '') + ext
+  if (!fs.existsSync(completo)) return completo
+  const unico = caminhoUnico(path.dirname(completo), path.basename(completo))
+  reservados.delete(unico.toLowerCase())
+  return unico
+}
+
 async function escolherDestino(nome, webContents) {
   const r = await caixa(janelaPara(webContents), 'showSaveDialog', {
     title: 'Salvar download',
     defaultPath: path.join(pastaDestino(), nome),
-    buttonLabel: 'Salvar'
+    buttonLabel: 'Salvar',
+    filters: filtrosPara(nome)
   })
-  return r.canceled || !r.filePath ? null : r.filePath
+  return r.canceled || !r.filePath ? null : comExtensao(r.filePath, nome)
 }
 
 // rename não atravessa unidades (pasta temporária em C:, downloads em outra unidade).
@@ -345,7 +370,8 @@ function aoBaixar(event, item, webContents) {
     item.setSaveDialogOptions({
       title: 'Salvar download',
       defaultPath: path.join(pastaDestino(), nomeOriginal),
-      buttonLabel: 'Salvar'
+      buttonLabel: 'Salvar',
+      filters: filtrosPara(nomeOriginal)
     })
   }
   const caminho = reservado || path.join(pastaDestino(), nomeOriginal)
@@ -432,6 +458,20 @@ function aoBaixar(event, item, webContents) {
         registro.estado = 'interrompido'
       }
     }
+    // "Perguntar onde salvar": a janela é do Chromium; se o nome escolhido ficou sem a extensão,
+    // o arquivo é renomeado depois de baixado.
+    if (registro.estado === 'concluido' && modo === 'perguntar-local') {
+      const certo = comExtensao(registro.caminho, nomeOriginal)
+      if (certo !== registro.caminho) {
+        try {
+          mover(registro.caminho, certo)
+          registro.caminho = certo
+          registro.nome = path.basename(certo)
+        } catch (erro) {
+          console.warn('[downloads] não foi possível acrescentar a extensão:', erro.message)
+        }
+      }
+    }
     if (registro.estado !== 'concluido') abrir = false
 
     if (registro.estado === 'concluido') persistir()
@@ -508,6 +548,8 @@ module.exports = {
   escolherPasta,
   usarPastaPadrao,
   salvarPdf,
+  comExtensao,
+  filtrosPara,
   on: (evento, cb) => eventos.on(evento, cb),
   off: (evento, cb) => eventos.off(evento, cb),
   EventEmitter: eventos,

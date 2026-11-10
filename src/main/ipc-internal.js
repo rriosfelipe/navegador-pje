@@ -154,7 +154,6 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   // Configurações (página pje://configuracoes/, a única que as altera). Todas são liga/desliga
   // e vêm ligadas por padrão.
   const sessao = require('./sessao');
-  const guias = require('./guias');
   const daStore = (chave) => ({
     ler: () => store.get(chave, true) !== false,
     definir: (v) => store.set(chave, v)
@@ -181,12 +180,6 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     downloadsAbrirAoConcluir: {
       ler: () => downloads.opcoes().abrirAoConcluir,
       definir: (v) => downloads.definirAbrirAoConcluir(v)
-    },
-    // Banco da guia de depósito recursal: "perguntar", "bb" ou "caixa".
-    depositoBanco: {
-      ler: () => guias.bancoPadrao(),
-      definir: (v) => guias.definirBancoPadrao(v),
-      valido: (v) => typeof v === 'string' && guias.BANCOS.includes(v)
     }
   };
   // A pasta dos downloads só é lida aqui; muda pela janela de escolher pasta, aberta no processo
