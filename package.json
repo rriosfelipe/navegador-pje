@@ -1,7 +1,7 @@
 {
   "name": "navegador-pje",
   "productName": "Navegador PJe",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Navegador dedicado ao Processo Judicial Eletrônico (PJe), com a extensão Authenticator embutida.",
   "main": "src/main/index.js",
   "desktopName": "navegador-pje.desktop",
@@ -28,7 +28,8 @@
     "start": "npm run build:preload && electron .",
     "dist": "npm run build && electron-builder --win",
     "dist:assinado": "node scripts/dist-assinado.mjs",
-    "dist:linux": "npm run build && electron-builder --linux"
+    "dist:linux": "npm run build && electron-builder --linux",
+    "postinstall": "node scripts/corrigir-dependencias.mjs"
   },
   "build": {
     "appId": "io.github.rriosfelipe.navegadorpje",

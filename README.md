@@ -28,6 +28,11 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   (`gru.jt.jus.br`), com tribunal, categoria e serviço escolhidos e o CPF/CNPJ do reclamado (com
   mais de um, o navegador pergunta quem paga). Depósito recursal: abre o SIF do TRT, que oferece
   Caixa ou Banco do Brasil. Valor, conferência e emissão ficam com você; nada é enviado sozinho.
+- Extensões de assinatura digital (hoje, o Certisign WebSigner): quando um site manda para a
+  página de instalação do WebSigner, o navegador oferece instalar. A extensão é baixada da Chrome
+  Web Store na hora (não vem no instalador), conferida pela assinatura do fornecedor e carregada
+  em toda abertura; também dá para instalar ou remover em Configurações. O programa do fornecedor
+  no Windows continua necessário.
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
   arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo

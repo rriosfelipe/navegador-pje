@@ -142,6 +142,68 @@
     });
   }
 
+  // ---- extensões de assinatura ----
+
+  const listaExtensoes = document.getElementById('lista-extensoes');
+
+  function linhaExtensao(e) {
+    const linha = document.createElement('div');
+    linha.className = 'pasta';
+    const texto = document.createElement('div');
+    texto.className = 'pasta-texto';
+    const titulo = document.createElement('span');
+    titulo.className = 'opcao-titulo';
+    titulo.textContent = e.nome;
+    const detalhe = document.createElement('span');
+    detalhe.className = 'opcao-detalhe';
+    const situacao = e.pendente
+      ? `Versão ${e.pendente} baixada; entra quando o navegador for reaberto.`
+      : e.versao ? `Instalada, versão ${e.versao}.` : 'Não instalada.';
+    detalhe.textContent = `${situacao} ${e.descricao}`;
+    texto.append(titulo, detalhe);
+    const acoes = document.createElement('div');
+    acoes.className = 'pasta-acoes';
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'botao neutro';
+    botao.textContent = e.versao ? 'Remover' : 'Instalar';
+    botao.addEventListener('click', async () => {
+      botao.disabled = true;
+      botao.textContent = e.versao ? 'Removendo…' : 'Baixando…';
+      try {
+        if (e.versao) {
+          mostrarExtensoes(await api.removerExtensaoLoja(e.id));
+          avisar(`${e.nome} removida.`);
+        } else {
+          const r = await api.instalarExtensaoLoja(e.id);
+          mostrarExtensoes(r.lista);
+          avisar(r.reiniciar ? 'Reabra o navegador para usar a nova versão.' : `${e.nome} instalada. Recarregue a página que pediu a extensão.`);
+        }
+      } catch (erro) {
+        avisar(`Não foi possível: ${String(erro && erro.message || erro).replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`);
+        carregarExtensoes();
+      }
+    });
+    acoes.append(botao);
+    linha.append(texto, acoes);
+    return linha;
+  }
+
+  function mostrarExtensoes(lista) {
+    if (!listaExtensoes) return;
+    listaExtensoes.replaceChildren(...(Array.isArray(lista) ? lista : []).map(linhaExtensao));
+  }
+
+  async function carregarExtensoes() {
+    if (!listaExtensoes || !api.extensoesLoja) return;
+    try {
+      mostrarExtensoes(await api.extensoesLoja());
+    } catch {
+      listaExtensoes.textContent = 'Não foi possível ler as extensões.';
+    }
+  }
+  carregarExtensoes();
+
   // Outra janela (ou o "Não perguntar novamente" ao fechar) pode ter mudado alguma opção.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) carregar(); });
   window.addEventListener('focus', carregar);

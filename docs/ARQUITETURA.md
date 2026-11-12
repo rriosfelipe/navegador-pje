@@ -45,6 +45,8 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 | `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
 | `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
 | `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), lê o polo passivo em `/pje-comum-api/api/processos/id/{id}/partes` (ou no quadro de partes aberto na tela) para o CPF/CNPJ da GRU, abre a GRU JT ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
+| `src/main/extensoes-loja.js` | Extensões de assinatura do catálogo (Certisign WebSigner): baixa o CRX da Chrome Web Store, confere a assinatura CRX3 com a chave que gera o ID, descompacta em `userData/extensoes/<id>`, carrega na abertura, verifica atualização uma vez por dia (aplicada na abertura seguinte) e oferece instalar quando uma aba abre a página de instalação do fornecedor |
+| `scripts/corrigir-dependencias.mjs` | `postinstall`: corrige o native messaging da electron-chrome-extensions 4.10 no Windows (linha "(padrão)" do `reg query` em português e caminho relativo do programa nativo) |
 | `src/preload/extensao-compat.js` | `chrome.tabs.captureVisibleTab` e `chrome.identity` (stub) para o Authenticator |
 | `src/renderer/senhas/` | Página `pje://senhas/` (só ela lê senhas: canais `pje:senhas*`, `pje:otp-*`, `pje:nunca-salvar`, `pje:remover-nunca`) |
 | `src/renderer/configuracoes/` | Página `pje://configuracoes/` (só ela lê e altera as opções: canais `pje:config`, `pje:config-definir`) |
@@ -52,7 +54,8 @@ src/renderer/dialogs/             certificado.html, certificado.css, certificado
 Chaves no `store`: `sessao` (janelas e abas para restaurar), `confirmarFechar`, `restaurarSessao`,
 `senhas`, `senhasNunca`, `senhasPreencherAoAbrir`, `senhasEntrarAutomatico`, `otpVinculos`,
 `otpEnviarAutomatico`,
-`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`.
+`tribunaisAtualizados`, `sessaoMinutos`, `sessaoAvisoMinutos`, `sessaoManterAtivo`,
+`extensoesLoja` (por ID: versão, verificação de atualização, versão pendente).
 
 A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `data/`.
 

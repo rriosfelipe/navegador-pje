@@ -56,6 +56,7 @@ function iniciar() {
   const certificates = require('./certificates');
   const downloads = require('./downloads');
   const ipcInterno = require('./ipc-internal');
+  const extensoesLoja = require('./extensoes-loja');
   const { JanelaPJe } = require('./window');
 
   let sessao = null;
@@ -524,6 +525,10 @@ function iniciar() {
   }
 
   function aoCriarWebContents(_evento, wc) {
+    extensoesLoja.observar(wc, (w) => {
+      const j = JanelaPJe.deWebContents(w);
+      return j && j.window && !j.window.isDestroyed() ? j.window : null;
+    });
     wc.on('before-input-event', (evento, input) => {
       const comando = comandoExtensao(input);
       if (!comando) return;
@@ -639,6 +644,8 @@ function iniciar() {
     configurarOtp(sessao);
 
     await carregarAuthenticator(sessao);
+    // Extensões de assinatura instaladas pela loja (WebSigner): carregam antes das abas.
+    await extensoesLoja.configurar(sessao).catch((erro) => console.warn('[extensões] loja:', erro.message));
 
     abrirJanelasIniciais(urlDoArgv(process.argv));
     resolverPronto();

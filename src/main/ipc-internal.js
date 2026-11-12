@@ -206,6 +206,19 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     opcao.definir(valor);
     return lerConfig();
   });
+  // Extensões de assinatura (catálogo fechado em extensoes-loja.js).
+  const extensoesLoja = require('./extensoes-loja');
+  const idDoCatalogo = (id) => {
+    const v = String(id || '');
+    if (!extensoesLoja.CATALOGO.some((e) => e.id === v)) throw new Error('Extensão fora do catálogo');
+    return v;
+  };
+  tratarConfig('pje:extensoes-loja', () => extensoesLoja.lista());
+  tratarConfig('pje:extensoes-loja-instalar', async (id) => {
+    const r = await extensoesLoja.instalar(idDoCatalogo(id));
+    return { ...r, lista: extensoesLoja.lista() };
+  });
+  tratarConfig('pje:extensoes-loja-remover', (id) => extensoesLoja.remover(idDoCatalogo(id)));
   tratarConfig('pje:config-pasta-downloads', async () => {
     await downloads.escolherPasta();
     return lerConfig();
