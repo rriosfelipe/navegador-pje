@@ -158,7 +158,10 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
     ler: () => store.get(chave, true) !== false,
     definir: (v) => store.set(chave, v)
   });
+  const tema = require('./tema');
   const OPCOES = {
+    // Aparência: "sistema", "claro" ou "escuro".
+    tema: { ler: () => tema.tema(), definir: (v) => tema.definir(v), valido: (v) => typeof v === 'string' && tema.TEMAS.includes(v) },
     restaurarSessao: daStore('restaurarSessao'),
     confirmarFechar: daStore('confirmarFechar'),
     senhasPreencherAoAbrir: { ler: () => senhas.preencherAoAbrir(), definir: (v) => senhas.definirPreencherAoAbrir(v) },

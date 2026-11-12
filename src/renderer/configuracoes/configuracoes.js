@@ -6,6 +6,11 @@
 
   // Mensagem mostrada depois de cada mudança. Interruptores: [ligada, desligada]; listas: por valor.
   const AVISOS = {
+    tema: {
+      sistema: 'As telas do navegador seguem o tema do Windows.',
+      claro: 'As telas do navegador ficam sempre claras.',
+      escuro: 'As telas do navegador ficam sempre escuras.'
+    },
     restaurarSessao: [
       'Na próxima vez, o navegador reabre as abas que estavam abertas.',
       'Na próxima vez, o navegador abre só a página inicial.'

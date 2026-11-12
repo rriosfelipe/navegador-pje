@@ -1,4 +1,6 @@
 :root {
+  --laranja-rgb: 233 87 28;
+  --laranja-sombra-rgb: 150 50 10;
   --laranja: #e9571c;
   --laranja-hover: #d44a12;
   --laranja-ativo: #bd4110;
@@ -115,7 +117,7 @@ body {
 }
 .botao.primario {
   color: #fff; background: var(--laranja);
-  box-shadow: 0 1px 2px rgba(150, 50, 10, .25), 0 3px 8px rgba(233, 87, 28, .22);
+  box-shadow: 0 1px 2px rgb(var(--laranja-sombra-rgb) / .25), 0 3px 8px rgb(var(--laranja-rgb) / .22);
 }
 .botao.primario:hover { background: var(--laranja-hover); }
 .botao.primario:active { background: var(--laranja-ativo); transform: translateY(1px); }

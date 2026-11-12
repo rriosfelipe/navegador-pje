@@ -10,6 +10,7 @@ const { ElectronChromeExtensions } = require('electron-chrome-extensions');
 const { buildChromeContextMenu } = require('electron-chrome-context-menu');
 
 const pjeoffice = require('./pjeoffice');
+const marca = require('./marca');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const DIR_RENDERER = path.join(RAIZ, 'src', 'renderer');
@@ -19,7 +20,7 @@ const PRELOAD_COMPAT = path.join(RAIZ, 'src', 'preload', 'extensao-compat.js');
 const PRELOAD_SENHAS = path.join(RAIZ, 'src', 'preload', 'senhas.js');
 const PRELOAD_OTP = path.join(RAIZ, 'src', 'preload', 'otp.js');
 const PRELOAD_SESSAO = path.join(RAIZ, 'src', 'preload', 'sessao.js');
-const ICONE = path.join(RAIZ, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+const ICONE = marca.icone();
 const PARTICAO = 'persist:pje';
 const PAGINA_INICIAL = 'pje://inicio/';
 
@@ -29,7 +30,22 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'pje', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: false } }
 ]);
 pjeoffice.aplicarFlags(app);
-app.setAppUserModelId('io.github.rriosfelipe.navegadorpje');
+app.setAppUserModelId(marca.appId);
+// Cada marca tem nome, pasta de dados e trava de instância próprios: os dois navegadores podem
+// ficar abertos ao mesmo tempo, cada um com suas senhas, sessões e configurações.
+if (app.getName() !== marca.nome) {
+  app.setName(marca.nome);
+  app.setPath('userData', path.join(app.getPath('appData'), marca.nome));
+}
+
+// Nome do package.json (o build de outra marca troca); também sai do user agent.
+function nomePacote() {
+  try {
+    return require(path.join(RAIZ, 'package.json')).name || 'navegador-pje';
+  } catch {
+    return 'navegador-pje';
+  }
+}
 
 function urlDoArgv(argv) {
   for (let i = argv.length - 1; i >= 1; i--) {
@@ -164,6 +180,10 @@ function iniciar() {
     }
     if (relativo.includes('\0') || relativo.split(/[\\/]/).includes('..')) return respostaErro(403, 'Acesso negado');
     if (relativo.endsWith('/') || relativo === '') relativo += 'index.html';
+    // Cores da marca: o mesmo arquivo para todas as páginas internas.
+    if (relativo === '/marca.css' && u.hostname !== 'data') {
+      return servirArquivo(path.join(DIR_RENDERER, 'marca.css'));
+    }
     if (u.hostname === 'data' && path.extname(relativo).toLowerCase() !== '.json') {
       return respostaErro(404, 'Arquivo não encontrado');
     }
@@ -176,9 +196,24 @@ function iniciar() {
       arquivo = tribunais.arquivoDados(nome);
     }
 
+    return servirArquivo(arquivo);
+  }
+
+  // Páginas de outra marca: o atributo data-marca liga as cores de marca.css (o logotipo é o
+  // mesmo prédio, com as cores da marca), e o nome do Navegador PJe dá lugar ao da marca.
+  function aplicarMarca(html) {
+    if (marca.padrao) return html;
+    return html
+      .replace(/<html(\s[^>]*)?>/i, (m, attrs = '') => `<html${attrs} data-marca="${marca.id}">`)
+      .replace(/Navegador <span>PJe<\/span>/g, marca.nomeHtml)
+      .replace(/Navegador PJe/g, marca.nome);
+  }
+
+  async function servirArquivo(arquivo) {
     try {
-      const conteudo = await fs.promises.readFile(arquivo);
+      let conteudo = await fs.promises.readFile(arquivo);
       const tipo = TIPOS[path.extname(arquivo).toLowerCase()] || 'application/octet-stream';
+      if (!marca.padrao && tipo.startsWith('text/html')) conteudo = aplicarMarca(conteudo.toString('utf8'));
       return new Response(conteudo, {
         status: 200,
         headers: {
@@ -599,13 +634,14 @@ function iniciar() {
 
   app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    require('./tema').aplicar();
 
     sessao = session.fromPartition(PARTICAO);
 
     const ua = sessao
       .getUserAgent()
       .replace(/\sElectron\/\S+/g, '')
-      .replace(new RegExp(`\\s(${[app.getName(), 'navegador-pje', 'Navegador PJe']
+      .replace(new RegExp(`\\s(${[app.getName(), 'navegador-pje', 'Navegador PJe', marca.nome, nomePacote()]
         .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
         .join('|')})/\\S+`, 'gi'), '');
     sessao.setUserAgent(ua);

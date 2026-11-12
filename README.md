@@ -33,6 +33,7 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   Web Store na hora (não vem no instalador), conferida pela assinatura do fornecedor e carregada
   em toda abertura; também dá para instalar ou remover em Configurações. O programa do fornecedor
   no Windows continua necessário.
+- Tema claro, escuro ou do sistema (Configurações > Aparência).
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
   arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo
@@ -82,6 +83,9 @@ Outros comandos:
 
 - `npm run update:tribunais` atualiza `data/` com a lista oficial do CNJ.
 - `npm run dist` gera o instalador do Windows (electron-builder, NSIS).
+- Outra marca (nome, ícone, cores e pasta de dados próprios, com as mesmas funções) entra por uma
+  pasta `marca/` na raiz do app e por `src/renderer/marca.css`, colocados por um script de build
+  próprio, fora deste repositório; veja `src/main/marca.js`.
 - `npm run dist:linux` gera o `.deb` e o AppImage (numa máquina Linux ou no WSL 2).
 - `npm run dist:assinado` gera o instalador assinado com um certificado próprio; veja [`docs/ASSINATURA.md`](docs/ASSINATURA.md).
 - `npm run build:icon` gera `assets/icon.ico` e `assets/icon.png` a partir de `assets/icon.svg`.

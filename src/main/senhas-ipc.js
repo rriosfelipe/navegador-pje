@@ -63,7 +63,7 @@ function mostrarBolha(JanelaPJe, wc, dados) {
       view.webContents.focus()
     }
   })
-  view.webContents.loadFile(BOLHA_HTML).catch(() => fecharBolha())
+  view.webContents.loadFile(BOLHA_HTML, { query: { marca: require('./marca').id } }).catch(() => fecharBolha())
 }
 
 function exibirPendente(JanelaPJe, wc) {

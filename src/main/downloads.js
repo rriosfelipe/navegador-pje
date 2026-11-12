@@ -61,7 +61,7 @@ function pastaDestino() {
 
 // Arquivos abertos sem salvar ficam aqui e são apagados depois de alguns dias.
 function pastaTemporaria() {
-  const pasta = path.join(os.tmpdir(), 'Navegador PJe', 'abertos')
+  const pasta = path.join(os.tmpdir(), require('./marca').nome, 'abertos')
   fs.mkdirSync(pasta, { recursive: true })
   return pasta
 }

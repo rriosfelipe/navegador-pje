@@ -91,7 +91,7 @@ function abrirDialogo(webContents, url, host, certificados) {
     })
     win.once('ready-to-show', () => win.show())
 
-    win.loadFile(HTML).catch((erro) => {
+    win.loadFile(HTML, { query: { marca: require('./marca').id } }).catch((erro) => {
       console.error('[certificados] falha ao abrir o diálogo:', erro.message)
       finalizar({ indice: null, lembrar: false })
     })

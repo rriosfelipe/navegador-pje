@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="light dark">
   <title>Configurações — Navegador PJe</title>
   <link rel="stylesheet" href="configuracoes.css">
+  <link rel="stylesheet" href="marca.css">
   <script src="configuracoes.js" defer></script>
 </head>
 <body>
@@ -46,6 +47,36 @@
   </header>
 
   <main class="conteudo">
+    <section class="painel" aria-labelledby="titulo-aparencia">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-aparencia" class="titulo-secao">Aparência</h2>
+      </div>
+      <fieldset class="escolhas escolhas-tres">
+        <legend class="visualmente-oculto">Tema das telas do navegador</legend>
+        <label class="escolha">
+          <input type="radio" name="tema" value="sistema" data-chave="tema" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Sistema</span>
+            <span class="opcao-detalhe">Acompanha o tema claro ou escuro do Windows.</span>
+          </span>
+        </label>
+        <label class="escolha">
+          <input type="radio" name="tema" value="claro" data-chave="tema" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Claro</span>
+            <span class="opcao-detalhe">Fundo claro em todas as telas do navegador.</span>
+          </span>
+        </label>
+        <label class="escolha">
+          <input type="radio" name="tema" value="escuro" data-chave="tema" data-tipo="lista" disabled>
+          <span class="escolha-texto">
+            <span class="opcao-titulo">Escuro</span>
+            <span class="opcao-detalhe">Fundo escuro em todas as telas do navegador.</span>
+          </span>
+        </label>
+      </fieldset>
+    </section>
+
     <section class="painel" aria-labelledby="titulo-abrir">
       <div class="cabecalho-secao">
         <h2 id="titulo-abrir" class="titulo-secao">Ao abrir o navegador</h2>

@@ -1,4 +1,8 @@
 :root {
+  --laranja-rgb: 233 87 28;
+  --laranja-sombra-rgb: 150 50 10;
+  --cabecalho-1: #1f3a5f;
+  --cabecalho-2: #24476f;
   --azul: #1f3a5f;
   --azul-claro: #2c5282;
   --laranja: #e9571c;
@@ -45,7 +49,7 @@ body {
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .topo {
-  background: #1f3a5f; background-image: linear-gradient(135deg, #1f3a5f 0%, #24476f 100%);
+  background: var(--cabecalho-1); background-image: linear-gradient(135deg, var(--cabecalho-1) 0%, var(--cabecalho-2) 100%);
   color: #fff; border-bottom: 3px solid var(--laranja); position: sticky; top: 0; z-index: 2;
 }
 .topo-conteudo {

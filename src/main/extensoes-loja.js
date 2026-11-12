@@ -225,7 +225,7 @@ async function instalar(id) {
     return { id, versao, reiniciar: true }
   }
   trocarPasta(id)
-  gravarEstado(id, { versao, instaladaEm: Date.now(), verificadaEm: Date.now(), pendente: null })
+  gravarEstado(id, { versao, instaladaEm: Date.now(), verificadaEm: Date.now(), pendente: null, removida: false })
   await carregar(id)
   return { id, versao, reiniciar: false }
 }
@@ -310,6 +310,21 @@ async function configurar(s) {
     }
   }
   setTimeout(() => CATALOGO.forEach((e) => verificarAtualizacao(e.id)), 60000).unref?.()
+  instalarPadrao()
+}
+
+// Extensões que a marca traz de fábrica (marca.json, "extensoesPadrao"). Instaladas em segundo
+// plano, sem perguntar, enquanto não estiverem instaladas, salvo se o usuário as removeu em
+// Configurações. Sem internet, tenta de novo na próxima abertura.
+function instalarPadrao() {
+  const ids = require('./marca').extensoesPadrao.filter((id) => doCatalogo(id))
+  for (const id of ids) {
+    const reg = estado()[id] || {}
+    if (reg.removida || versaoInstalada(id) || carregada(id)) continue
+    instalar(id)
+      .then((r) => console.info(`[extensões] ${doCatalogo(id).nome} ${r.versao} instalada (padrão da marca)`))
+      .catch((erro) => console.warn(`[extensões] instalação automática de ${id}:`, erro.message))
+  }
 }
 
 // Página de instalação de uma extensão do catálogo aberta numa aba (o site mandou para lá porque

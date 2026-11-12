@@ -1,4 +1,6 @@
 :root {
+  --laranja-rgb: 233 87 28;
+  --laranja-sombra-rgb: 150 50 10;
   --azul-900: #0b1d36;
   --azul-800: #0f2747;
   --azul-700: #1f3a5f;
@@ -131,7 +133,7 @@ a { color: var(--link); }
 .hero-brilho {
   position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
   background:
-    radial-gradient(600px 300px at 85% -10%, rgba(233, 87, 28, .22), transparent 70%),
+    radial-gradient(600px 300px at 85% -10%, rgb(var(--laranja-rgb) / .22), transparent 70%),
     radial-gradient(700px 380px at 10% 120%, rgba(80, 140, 230, .22), transparent 70%);
 }
 
@@ -298,9 +300,9 @@ option { background: var(--superficie); color: var(--texto); }
 }
 .botao.primario {
   background: var(--laranja); color: #fff;
-  box-shadow: 0 1px 2px rgba(150, 50, 10, .25), 0 6px 16px rgba(233, 87, 28, .28);
+  box-shadow: 0 1px 2px rgb(var(--laranja-sombra-rgb) / .25), 0 6px 16px rgb(var(--laranja-rgb) / .28);
 }
-.botao.primario:hover:not(:disabled) { background: var(--laranja-hover); transform: translateY(-1px); box-shadow: 0 2px 4px rgba(150, 50, 10, .25), 0 10px 22px rgba(233, 87, 28, .36); }
+.botao.primario:hover:not(:disabled) { background: var(--laranja-hover); transform: translateY(-1px); box-shadow: 0 2px 4px rgb(var(--laranja-sombra-rgb) / .25), 0 10px 22px rgb(var(--laranja-rgb) / .36); }
 .botao.primario:active:not(:disabled) { background: var(--laranja-ativo); transform: translateY(0); }
 .botao.primario:focus-visible { box-shadow: var(--foco); }
 .botao.primario:disabled {

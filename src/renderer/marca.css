@@ -1,0 +1,9 @@
+/*
+ * Cores de outra marca (veja src/main/marca.js). Para o Navegador PJe este arquivo fica vazio.
+ *
+ * Um build de outra marca substitui este arquivo. As regras devem valer só com data-marca na raiz
+ * (:root[data-marca="<id>"]), separadas por tema com @media (prefers-color-scheme: light/dark),
+ * e só trocar o valor das variáveis que cada tela já define (--laranja, --laranja-rgb, --azul,
+ * --hero-fundo, --foco...). A barra do navegador tem data-pagina="chrome": lá --foco e --selecao
+ * são cores, e não sombras.
+ */

@@ -132,7 +132,7 @@ function mostrarFaixa(janela, aba, fase) {
     f.pronta = true
     enviarFaixa(f, f.dados)
   })
-  view.webContents.loadFile(FAIXA_HTML).catch(() => fecharFaixa(janela.id))
+  view.webContents.loadFile(FAIXA_HTML, { query: { marca: require('./marca').id } }).catch(() => fecharFaixa(janela.id))
 }
 
 // ---- avaliação ------------------------------------------------------------------------------

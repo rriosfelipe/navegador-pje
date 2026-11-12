@@ -1,13 +1,15 @@
 'use strict';
 
-// Gera assets/icon.png (512) e assets/icon.ico (16–256) a partir de assets/icon.svg.
-// Uso: npx electron scripts/build-icon.js
+// Gera icon.png (512) e icon.ico (16–256) a partir de icon.svg, em assets/ ou na pasta indicada
+// (ícone de outra marca).
+// Uso: npx electron scripts/build-icon.js [--pasta=<caminho>]
 
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow } = require('electron');
 
-const DIR = path.join(__dirname, '..', 'assets');
+const argPasta = process.argv.find((a) => a.startsWith('--pasta='));
+const DIR = argPasta ? path.resolve(argPasta.slice('--pasta='.length)) : path.join(__dirname, '..', 'assets');
 const SVG = fs.readFileSync(path.join(DIR, 'icon.svg'), 'utf8');
 const TAMANHOS_ICO = [16, 24, 32, 48, 64, 128, 256];
 
@@ -60,7 +62,7 @@ app.whenReady().then(async () => {
     const pngs = [];
     for (const tamanho of TAMANHOS_ICO) pngs.push({ tamanho, dados: await renderizar(win, tamanho) });
     fs.writeFileSync(path.join(DIR, 'icon.ico'), montarIco(pngs));
-    console.log('[ícone] gerados assets/icon.png e assets/icon.ico');
+    console.log(`[ícone] gerados ${path.join(DIR, 'icon.png')} e icon.ico`);
   } catch (erro) {
     console.error('[ícone] falha:', erro);
     process.exitCode = 1;

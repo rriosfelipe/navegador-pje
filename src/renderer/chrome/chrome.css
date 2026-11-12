@@ -1,4 +1,6 @@
 :root {
+  --laranja-rgb: 233 87 28;
+  --laranja-sombra-rgb: 150 50 10;
   --azul: #1f3a5f;
   --azul-texto: #1f3a5f;
   --laranja: #e9571c;
@@ -254,7 +256,7 @@ button {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(233, 87, 28, 0.25);
+  border: 2px solid rgb(var(--laranja-rgb) / 0.25);
   border-top-color: var(--laranja);
   animation: girar 0.8s linear infinite;
 }

@@ -10,12 +10,13 @@ const { Tabs } = require('./tabs');
 const RAIZ = path.join(__dirname, '..', '..');
 const UI_HTML = path.join(RAIZ, 'src', 'renderer', 'chrome', 'index.html');
 const UI_PRELOAD = path.join(RAIZ, 'dist', 'preload-chrome.js');
-const ICONE = path.join(RAIZ, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png');
+const marca = require('./marca');
+const ICONE = marca.icone();
 const PAGINA_INICIAL = 'pje://inicio/';
 const PAGINA_DOWNLOADS = 'pje://downloads/';
 const PAGINA_SENHAS = 'pje://senhas/';
 const PAGINA_CONFIGURACOES = 'pje://configuracoes/';
-const NOME = 'Navegador PJe';
+const NOME = marca.nome;
 
 const NIVEIS_ZOOM = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
 
@@ -213,8 +214,8 @@ class JanelaPJe {
       minHeight: 480,
       frame: false,
       titleBarStyle: 'hidden',
-      titleBarOverlay: { height: 36, color: '#1f3a5f', symbolColor: '#ffffff' },
-      backgroundColor: '#1f3a5f',
+      titleBarOverlay: { height: 36, color: marca.faixa, symbolColor: '#ffffff' },
+      backgroundColor: marca.faixa,
       show: false,
       title: NOME,
       ...(existe(ICONE) ? { icon: ICONE } : {}),
@@ -247,7 +248,7 @@ class JanelaPJe {
     };
     this.window.once('ready-to-show', mostrar);
     setTimeout(mostrar, 4000);
-    this.webContents.loadFile(UI_HTML).catch((erro) => {
+    this.webContents.loadFile(UI_HTML, { query: { marca: marca.id } }).catch((erro) => {
       console.error('[janela] falha ao carregar a interface:', erro);
     });
 
@@ -502,7 +503,7 @@ class JanelaPJe {
             message: `Fechar ${abas} abas?`,
             detail: deps.store.get('restaurarSessao', true) === false
               ? 'As abas desta janela não serão reabertas na próxima vez. Isso pode ser mudado em Configurações.'
-              : 'Ao abrir o Navegador PJe de novo, as abas desta janela serão reabertas.',
+              : `Ao abrir o ${NOME} de novo, as abas desta janela serão reabertas.`,
             buttons: ['Fechar', 'Cancelar'],
             defaultId: 0,
             cancelId: 1,
