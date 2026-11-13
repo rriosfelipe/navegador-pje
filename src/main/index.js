@@ -299,8 +299,10 @@ function iniciar() {
 
   // Versões antigas carregavam a extensão sem `key`, com o ID derivado da pasta. Na primeira
   // abertura com o ID fixo, copia as contas (chrome.storage.local) da pasta antiga mais recente.
-  // A pasta antiga fica intacta.
+  // A pasta antiga fica intacta. As extensões do catálogo (WebSigner) têm ID fixo e não são uma
+  // versão antiga do Authenticator: os dados delas nunca entram na cópia.
   function migrarDadosAuthenticator(s, dir) {
+    const doCatalogo = new Set(extensoesLoja.CATALOGO.map((e) => e.id));
     try {
       const manifesto = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
       if (!manifesto.key || !s.storagePath) return;
@@ -309,7 +311,7 @@ function iniciar() {
       const destino = path.join(base, id);
       if (fs.existsSync(destino) || !fs.existsSync(base)) return;
       const antigas = fs.readdirSync(base, { withFileTypes: true })
-        .filter((e) => e.isDirectory() && /^[a-p]{32}$/.test(e.name) && e.name !== id)
+        .filter((e) => e.isDirectory() && /^[a-p]{32}$/.test(e.name) && e.name !== id && !doCatalogo.has(e.name))
         .map((e) => ({ nome: e.name, alterada: fs.statSync(path.join(base, e.name)).mtimeMs }))
         .sort((a, b) => b.alterada - a.alterada);
       if (!antigas.length) return;

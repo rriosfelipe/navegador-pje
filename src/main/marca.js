@@ -22,8 +22,9 @@ const PADRAO = {
   faixa: '#1f3a5f',
   // Nome no cabeçalho das páginas internas (a segunda palavra em destaque).
   nomeHtml: 'Navegador <span>PJe</span>',
-  // IDs do catálogo de extensoes-loja.js instalados sozinhos na primeira abertura.
-  extensoesPadrao: [],
+  // IDs do catálogo de extensoes-loja.js instalados sozinhos na primeira abertura: o Certisign
+  // WebSigner (assinatura em sites que o usam, com certificado A1, A3 ou em nuvem).
+  extensoesPadrao: ['acfifjfajpekbmhmjppnmmjgmhjkildl'],
   pastaIcone: path.join(RAIZ, 'assets')
 }
 
