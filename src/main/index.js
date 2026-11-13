@@ -20,6 +20,8 @@ const PRELOAD_COMPAT = path.join(RAIZ, 'src', 'preload', 'extensao-compat.js');
 const PRELOAD_SENHAS = path.join(RAIZ, 'src', 'preload', 'senhas.js');
 const PRELOAD_OTP = path.join(RAIZ, 'src', 'preload', 'otp.js');
 const PRELOAD_SESSAO = path.join(RAIZ, 'src', 'preload', 'sessao.js');
+// Empacotado por scripts/build-preload.mjs (usa ./retrato).
+const PRELOAD_IMPRIMIR = path.join(RAIZ, 'dist', 'preload-imprimir.js');
 const ICONE = marca.icone();
 const PARTICAO = 'persist:pje';
 const PAGINA_INICIAL = 'pje://inicio/';
@@ -73,6 +75,8 @@ function iniciar() {
   const downloads = require('./downloads');
   const ipcInterno = require('./ipc-internal');
   const extensoesLoja = require('./extensoes-loja');
+  const impressao = require('./impressao');
+  const busca = require('./busca');
   const { JanelaPJe } = require('./window');
 
   let sessao = null;
@@ -554,14 +558,17 @@ function iniciar() {
       else if (ctrl && (tecla === '=' || tecla === '+')) wc.setZoomFactor(Math.min(5, wc.getZoomFactor() + 0.1));
       else if (ctrl && tecla === '-') wc.setZoomFactor(Math.max(0.25, wc.getZoomFactor() - 0.1));
       else if (ctrl && tecla === '0') wc.setZoomFactor(1);
-      else if (ctrl && tecla === 'p') wc.print({}, () => {});
+      else if (ctrl && tecla === 'p') impressao.imprimir(wc, win);
       else if (ctrl && tecla === 's') downloads.salvarPdf(wc, win);
+      else if (ctrl && !input.alt && tecla === 'f') busca.abrir(win, wc);
+      else if (tecla === 'F3') busca.proxima(win, wc, () => 0, !input.shift);
       else tratado = false;
       if (tratado) evento.preventDefault();
     });
   }
 
   function aoCriarWebContents(_evento, wc) {
+    impressao.observar(wc);
     extensoesLoja.observar(wc, (w) => {
       const j = JanelaPJe.deWebContents(w);
       return j && j.window && !j.window.isDestroyed() ? j.window : null;
@@ -655,6 +662,11 @@ function iniciar() {
     sessao.registerPreloadScript({ id: 'pje-senhas', type: 'frame', filePath: PRELOAD_SENHAS });
     sessao.registerPreloadScript({ id: 'pje-otp', type: 'frame', filePath: PRELOAD_OTP });
     sessao.registerPreloadScript({ id: 'pje-sessao', type: 'frame', filePath: PRELOAD_SESSAO });
+    if (fs.existsSync(PRELOAD_IMPRIMIR)) {
+      sessao.registerPreloadScript({ id: 'pje-imprimir', type: 'frame', filePath: PRELOAD_IMPRIMIR });
+    } else {
+      console.warn('[impressão] dist/preload-imprimir.js ausente: rode "npm run build:preload".');
+    }
     for (const tipo of ['frame', 'service-worker']) {
       sessao.registerPreloadScript({ id: `pje-compat-${tipo}`, type: tipo, filePath: PRELOAD_COMPAT });
     }
@@ -675,7 +687,9 @@ function iniciar() {
     // precisa ser o que fica (bloqueia páginas fora de *.jus.br de falar com o PJe Office).
     pjeoffice.protegerRedeLocal(sessao);
 
-    JanelaPJe.configurar({ session: sessao, extensions, store, tribunais, downloads });
+    impressao.configurar();
+    busca.configurar();
+    JanelaPJe.configurar({ session: sessao, extensions, store, tribunais, downloads, impressao, busca });
     ipcInterno.configurar({ store, tribunais, downloads, pjeoffice, abrirUrl });
     require('./senhas-ipc').configurar({ JanelaPJe });
     require('./sessao').configurar({ JanelaPJe, store });

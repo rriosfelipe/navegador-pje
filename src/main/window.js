@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron');
-const { Tabs } = require('./tabs');
+const { Tabs, TOOLBAR_HEIGHT } = require('./tabs');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const UI_HTML = path.join(RAIZ, 'src', 'renderer', 'chrome', 'index.html');
@@ -291,6 +291,7 @@ class JanelaPJe {
 
     tabs.on('tab-selected', (tab) => {
       require('./senhas-ipc').fecharBolha();
+      if (deps.busca) deps.busca.fechar(this.window, false);
       try {
         require('./sessao').fechar();
       } catch {
@@ -569,6 +570,16 @@ class JanelaPJe {
     return true;
   }
 
+  // Localizar na página (Ctrl+F; F3/Shift+F3 com direção). A barra fica sobre a aba selecionada.
+  localizar(direcao = 0) {
+    const tab = this.selecionada;
+    const wc = tab ? tab.webContents : null;
+    if (!wc || wc.isDestroyed()) return;
+    const topo = () => (tab.telaCheia ? 0 : TOOLBAR_HEIGHT);
+    if (direcao) deps.busca.proxima(this.window, wc, topo, direcao > 0);
+    else deps.busca.abrir(this.window, wc, topo);
+  }
+
   // ---- atalhos ----------------------------------------------------------------------------
 
   _atalho(evento, input, daInterface = false) {
@@ -604,7 +615,9 @@ class JanelaPJe {
     } else if (ctrl && !alt && (tecla === '=' || tecla === '+')) this.zoom(1);
     else if (ctrl && !alt && (tecla === '-' || tecla === '_')) this.zoom(-1);
     else if (ctrl && !alt && tecla === '0') this.zoom(0);
-    else if (ctrl && !alt && !shift && tecla === 'p') wc && wc.print({}, () => {});
+    else if (ctrl && !alt && !shift && tecla === 'p') wc && deps.impressao.imprimir(wc, this.window);
+    else if (ctrl && !alt && !shift && tecla === 'f') this.localizar();
+    else if (tecla === 'F3' && !ctrl && !alt) this.localizar(shift ? -1 : 1);
     else if (ctrl && !alt && !shift && tecla === 's') wc && deps.downloads.salvarPdf(wc, this.window);
     else if (tecla === 'F11') this.window.setFullScreen(!this.window.isFullScreen());
     else if (tecla === 'Escape' && daInterface && wc && wc.isLoading()) wc.stop();
@@ -641,7 +654,8 @@ class JanelaPJe {
       { label: 'Diminuir zoom', accelerator: 'CmdOrCtrl+-', registerAccelerator: false, enabled: !!wc, click: () => this.zoom(-1) },
       { label: 'Tamanho original (100%)', accelerator: 'CmdOrCtrl+0', registerAccelerator: false, enabled: !!wc, click: () => this.zoom(0) },
       { type: 'separator' },
-      { label: 'Imprimir…', accelerator: 'CmdOrCtrl+P', registerAccelerator: false, enabled: !!wc, click: () => wc.print({}, () => {}) },
+      { label: 'Localizar na página…', accelerator: 'CmdOrCtrl+F', registerAccelerator: false, enabled: !!wc, click: () => this.localizar() },
+      { label: 'Imprimir…', accelerator: 'CmdOrCtrl+P', registerAccelerator: false, enabled: !!wc, click: () => deps.impressao.imprimir(wc, this.window) },
       // Para gerar PDF, sem passar pela impressora "Microsoft Print to PDF" (que congela o app).
       { label: 'Salvar como PDF…', accelerator: 'CmdOrCtrl+S', registerAccelerator: false, enabled: !!wc, click: () => deps.downloads.salvarPdf(wc, this.window) },
       { type: 'separator' },

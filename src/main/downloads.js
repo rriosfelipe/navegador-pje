@@ -294,23 +294,27 @@ function mostraPdf(webContents) {
 // é gravado sem bloquear: imprimir para "Microsoft Print to PDF" ou outra impressora de PDF
 // congela o app inteiro enquanto o driver grava o arquivo. Se a aba já mostra um PDF, salva o
 // arquivo original em vez de uma impressão do visualizador.
-async function salvarPdf(webContents, janela) {
-  if (!webContents || webContents.isDestroyed()) return false
+// opcoes.gerar: () => Promise<Buffer> no lugar do printToPDF da aba (impressão pedida por um
+// quadro da página, ver impressao.js); opcoes.titulo e opcoes.url: nome sugerido e origem.
+async function salvarPdf(webContents, janela, opcoes = {}) {
+  const gerar = typeof opcoes.gerar === 'function' ? opcoes.gerar : null
+  if (!gerar && (!webContents || webContents.isDestroyed())) return false
   carregar()
-  const url = webContents.getURL()
-  if (mostraPdf(webContents) && /^(https?|file|blob|data):/i.test(url)) {
+  const url = opcoes.url || (webContents && !webContents.isDestroyed() ? webContents.getURL() : '')
+  if (!gerar && mostraPdf(webContents) && /^(https?|file|blob|data):/i.test(url)) {
     pedirLocal.add(url)
     webContents.downloadURL(url)
     return true
   }
-  const titulo = nomeSeguro(String(webContents.getTitle() || 'pagina').slice(0, 120)).replace(/\.pdf$/i, '')
+  const tituloBase = opcoes.titulo || (webContents && !webContents.isDestroyed() ? webContents.getTitle() : '') || 'pagina'
+  const titulo = nomeSeguro(String(tituloBase).slice(0, 120)).replace(/\.pdf$/i, '')
   const r = await caixa(janela || janelaPara(webContents), 'showSaveDialog', {
     title: 'Salvar como PDF',
     defaultPath: path.join(pastaDestino(), `${titulo}.pdf`),
     buttonLabel: 'Salvar',
     filters: [{ name: 'Documento PDF', extensions: ['pdf'] }]
   })
-  if (r.canceled || !r.filePath || webContents.isDestroyed()) return false
+  if (r.canceled || !r.filePath || (!gerar && webContents.isDestroyed())) return false
   const caminho = /\.pdf$/i.test(r.filePath) ? r.filePath : `${r.filePath}.pdf`
   const registro = {
     id: novoId(),
@@ -328,7 +332,7 @@ async function salvarPdf(webContents, janela) {
   aparar()
   agendarEmissao(true)
   try {
-    const dados = await webContents.printToPDF({ printBackground: true, preferCSSPageSize: true })
+    const dados = gerar ? await gerar() : await webContents.printToPDF({ printBackground: true, preferCSSPageSize: true })
     await fs.promises.writeFile(caminho, dados)
     registro.recebidos = registro.total = dados.length
     registro.estado = 'concluido'
@@ -548,6 +552,7 @@ module.exports = {
   escolherPasta,
   usarPastaPadrao,
   salvarPdf,
+  janelaPara,
   comExtensao,
   filtrosPara,
   on: (evento, cb) => eventos.on(evento, cb),

@@ -62,9 +62,13 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   várias abas; downloads (pasta, perguntar onde salvar ou se abre ou salva, abrir ao terminar);
   login automático (preencher, entrar e enviar o código); sessão do PJe mantida ativa.
 - Salvar como PDF (menu ⋮ ou `Ctrl+S`): gera o PDF da aba sem passar por impressora. Imprimir
-  (`Ctrl+P`) para "Microsoft Print to PDF" ou outra impressora de PDF congela o app enquanto o
-  driver grava o arquivo; o `Ctrl+P` fica para impressoras de papel. Numa aba que já mostra um
-  PDF, salva o arquivo original.
+  para "Microsoft Print to PDF" ou outra impressora de PDF congela o app enquanto o driver grava
+  o arquivo. Numa aba que já mostra um PDF, salva o arquivo original.
+- Imprimir (`Ctrl+P`, menu ⋮ ou o botão "Imprimir" da própria página, como o da guia do
+  PagTesouro): o navegador pergunta antes se salva em PDF ou abre a caixa de impressão do Windows.
+  Quando quem pede é um quadro dentro da página (iframe), o PDF sai só com o conteúdo dele.
+- Localizar na página (`Ctrl+F`), nas abas e nas janelas abertas pelos sites: `Enter`/`F3` vai
+  para a próxima ocorrência, `Shift+Enter`/`Shift+F3` para a anterior, `Esc` fecha.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.

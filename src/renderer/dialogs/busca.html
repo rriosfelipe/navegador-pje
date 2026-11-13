@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <meta name="color-scheme" content="light dark">
+  <title>Localizar na página</title>
+  <link rel="stylesheet" href="busca.css">
+  <link rel="stylesheet" href="../marca.css">
+  <script src="../marca.js"></script>
+  <script src="busca.js" defer></script>
+</head>
+<body>
+  <form id="barra" class="barra" role="search" autocomplete="off">
+    <input id="texto" class="texto" type="text" spellcheck="false" placeholder="Localizar na página" aria-label="Localizar na página">
+    <span id="contagem" class="contagem" aria-live="polite"></span>
+    <span class="divisor" aria-hidden="true"></span>
+    <button type="button" class="icone" id="anterior" title="Anterior (Shift+Enter)" aria-label="Anterior">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 15 L12 9 L18 15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="icone" id="proxima" title="Próxima (Enter)" aria-label="Próxima">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M6 9 L12 15 L18 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button type="button" class="icone" id="fechar" title="Fechar (Esc)" aria-label="Fechar">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M7 7 L17 17 M17 7 L7 17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </form>
+</body>
+</html>

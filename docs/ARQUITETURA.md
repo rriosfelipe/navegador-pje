@@ -15,7 +15,7 @@ data/tribunais.json               { "UF": [{Nome, Apelido, Link}] }
 extensions/authenticator/         extensão compilada (gerada por scripts/build-authenticator.mjs)
 vendor/Authenticator-src/         clone do repositório da extensão (deps já instaladas)
 scripts/build-authenticator.mjs   compila a extensão e copia para extensions/authenticator
-scripts/build-preload.mjs         esbuild: src/preload/chrome.js -> dist/preload-chrome.js
+scripts/build-preload.mjs         esbuild: src/preload/{chrome,imprimir}.js -> dist/preload-*.js
 scripts/update-tribunais.mjs      baixa data/*.json de https://www.pje.jus.br/navegador/data/
 src/main/index.js                 bootstrap, sessão, extensões, janela, protocolo pje://
 src/main/window.js                classe BrowserWindowPJe (UI + abas)
@@ -24,17 +24,22 @@ src/main/tribunais.js             carrega data/, resolve hostname -> tribunal
 src/main/store.js                 persistência JSON (favoritos, recentes, preferências)
 src/main/certificates.js          seleção de certificado digital (A1/A3)
 src/main/downloads.js             gerenciador de downloads
+src/main/impressao.js             imprimir: pergunta PDF ou impressora; window.print() da página e dos iframes
+src/main/busca.js                 localizar na página (Ctrl+F): barra em WebContentsView, findInPage
 src/main/pjeoffice.js             compatibilidade PJe Office / Shodõ (localhost)
 src/main/ipc-internal.js          handlers IPC das páginas pje://
 src/preload/chrome.js             preload da UI do navegador (bundled; usa browser-action)
 src/preload/internal.js           preload das páginas pje:// (window.pje)
 src/preload/dialog.js             preload do diálogo de certificado (window.certDialog)
+src/preload/imprimir.js           troca o window.print() do quadro principal (bundled; usa ./retrato)
+src/preload/retrato.js            retrato de um quadro (HTML, estilos, campos, canvas) para o PDF
+src/preload/busca.js              preload da barra de localizar (window.busca)
 src/renderer/chrome/              index.html, chrome.css, chrome.js  (barra de abas + toolbar)
 src/renderer/home/                index.html, home.css, home.js       (pje://inicio)
 src/renderer/downloads/           index.html, downloads.css, downloads.js (pje://downloads)
 src/renderer/senhas/              index.html, senhas.css, senhas.js   (pje://senhas)
 src/renderer/configuracoes/       index.html, configuracoes.css, configuracoes.js (pje://configuracoes)
-src/renderer/dialogs/             certificado.html, certificado.css, certificado.js
+src/renderer/dialogs/             certificado.*, senha.*, sessao.*, busca.* (barra de localizar)
 ```
 
 ## Módulos acrescentados depois do contrato inicial
