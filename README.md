@@ -67,6 +67,12 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - Imprimir (`Ctrl+P`, menu ⋮ ou o botão "Imprimir" da própria página, como o da guia do
   PagTesouro): o navegador pergunta antes se salva em PDF ou abre a caixa de impressão do Windows.
   Quando quem pede é um quadro dentro da página (iframe), o PDF sai só com o conteúdo dele.
+- Enviar ao Claude (botão "Claude" na barra, menu ⋮ ou `Ctrl+Shift+E`, também nas janelas abertas
+  pelos sites): copia o trecho selecionado ou, sem seleção, o texto da página (com o dos quadros,
+  onde o PJe mostra os documentos) e abre o Claude no navegador padrão, onde você cola com `Ctrl+V`.
+  A IA não vê a aba e nada sai do navegador até você colar. Do endereço vai só o domínio (links do
+  PJe podem levar chave de acesso ao documento). Numa aba com PDF, oferece salvar o arquivo para
+  anexar.
 - Localizar na página (`Ctrl+F`), nas abas e nas janelas abertas pelos sites: `Enter`/`F3` vai
   para a próxima ocorrência, `Shift+Enter`/`Shift+F3` para a anterior, `Esc` fecha.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.

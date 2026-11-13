@@ -532,6 +532,7 @@
   el.downloads.addEventListener('click', () => nav.abrirDownloads());
   $('btn-deposito').addEventListener('click', () => nav.abrirGuia('deposito'));
   $('btn-custas').addEventListener('click', () => nav.abrirGuia('custas'));
+  $('btn-claude').addEventListener('click', () => nav.enviarClaude());
   el.menu.addEventListener('click', () => {
     const r = el.menu.getBoundingClientRect();
     nav.abrirMenu(r.left, r.bottom + 2);

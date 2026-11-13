@@ -552,6 +552,7 @@ module.exports = {
   escolherPasta,
   usarPastaPadrao,
   salvarPdf,
+  mostraPdf,
   janelaPara,
   comExtensao,
   filtrosPara,

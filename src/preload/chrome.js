@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('navegador', {
   inicio: () => comando('chrome:inicio'),
   alternarFavorito: () => comando('chrome:alternar-favorito'),
   abrirDownloads: () => comando('chrome:abrir-downloads'),
+  enviarClaude: () => comando('chrome:claude'),
   abrirGuia: (tipo) => comando('chrome:guia', { tipo: tipo === 'custas' ? 'custas' : 'deposito' }),
   abrirMenu: (x, y) => comando('chrome:menu', { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) }),
   pronto: () => comando('chrome:pronto'),

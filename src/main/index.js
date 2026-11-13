@@ -561,6 +561,7 @@ function iniciar() {
       else if (ctrl && tecla === 'p') impressao.imprimir(wc, win);
       else if (ctrl && tecla === 's') downloads.salvarPdf(wc, win);
       else if (ctrl && !input.alt && tecla === 'f') busca.abrir(win, wc);
+      else if (ctrl && input.shift && !input.alt && tecla === 'e') require('./claude').enviar(wc, win);
       else if (tecla === 'F3') busca.proxima(win, wc, () => 0, !input.shift);
       else tratado = false;
       if (tratado) evento.preventDefault();

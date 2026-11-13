@@ -617,6 +617,7 @@ class JanelaPJe {
     else if (ctrl && !alt && tecla === '0') this.zoom(0);
     else if (ctrl && !alt && !shift && tecla === 'p') wc && deps.impressao.imprimir(wc, this.window);
     else if (ctrl && !alt && !shift && tecla === 'f') this.localizar();
+    else if (ctrl && shift && !alt && tecla === 'e') wc && require('./claude').enviar(wc, this.window);
     else if (tecla === 'F3' && !ctrl && !alt) this.localizar(shift ? -1 : 1);
     else if (ctrl && !alt && !shift && tecla === 's') wc && deps.downloads.salvarPdf(wc, this.window);
     else if (tecla === 'F11') this.window.setFullScreen(!this.window.isFullScreen());
@@ -658,6 +659,7 @@ class JanelaPJe {
       { label: 'Imprimir…', accelerator: 'CmdOrCtrl+P', registerAccelerator: false, enabled: !!wc, click: () => deps.impressao.imprimir(wc, this.window) },
       // Para gerar PDF, sem passar pela impressora "Microsoft Print to PDF" (que congela o app).
       { label: 'Salvar como PDF…', accelerator: 'CmdOrCtrl+S', registerAccelerator: false, enabled: !!wc, click: () => deps.downloads.salvarPdf(wc, this.window) },
+      { label: 'Enviar ao Claude…', accelerator: 'CmdOrCtrl+Shift+E', registerAccelerator: false, enabled: !!wc, click: () => require('./claude').enviar(wc, this.window) },
       { type: 'separator' },
       { label: 'Ferramentas do desenvolvedor (aba)', accelerator: 'F12', registerAccelerator: false, enabled: !!wc, click: () => wc.toggleDevTools() },
       {
@@ -765,6 +767,7 @@ function registrarIpc() {
     if (!tipo) return undefined;
     return require('./guias').abrir(j, tipo).catch((erro) => console.warn('[guias]', erro.message));
   });
+  tratar('chrome:claude', comAba((wc, j) => require('./claude').enviar(wc, j.window)));
   tratar('chrome:menu', (j, p) => j.abrirMenu(Number(p.x), Number(p.y)));
   tratar('chrome:pronto', (j) => {
     j.uiPronta = true;
