@@ -28,13 +28,14 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   (`gru.jt.jus.br`), com tribunal, categoria e serviço escolhidos e o CPF/CNPJ do reclamado (com
   mais de um, o navegador pergunta quem paga). Depósito recursal: abre o SIF do TRT, que oferece
   Caixa ou Banco do Brasil. Valor, conferência e emissão ficam com você; nada é enviado sozinho.
-- Extensões de assinatura digital (hoje, o Certisign WebSigner): o WebSigner vem integrado e é
-  instalado sozinho na primeira abertura, baixado da Chrome Web Store (o arquivo da extensão não
-  vai dentro do instalador), conferido pela assinatura do fornecedor e carregado em toda abertura.
-  Sem internet na primeira abertura, tenta de novo na seguinte. Dá para remover ou reinstalar em
-  Configurações; removido, não volta sozinho. O programa do fornecedor no Windows continua
-  necessário. O WebSigner lista os certificados do repositório pessoal do Windows: A1 importado,
-  A3 em token com o programa do fabricante, ou em nuvem com o aplicativo do emissor aberto.
+- Extensões de assinatura digital (hoje, o Certisign WebSigner), para sites que as pedem. O PJe
+  não usa: assina pelo PJe Office. O WebSigner não vem instalado; instale em Configurações >
+  Extensões de assinatura, ou aceite a oferta quando um site abrir a página de instalação dele.
+  É baixado da Chrome Web Store (o arquivo da extensão não vai dentro do instalador), conferido
+  pela assinatura do fornecedor e carregado em toda abertura; dá para remover em Configurações.
+  O programa do fornecedor no Windows continua necessário. O WebSigner lista os certificados do
+  repositório pessoal do Windows: A1 importado, A3 em token com o programa do fabricante, ou em
+  nuvem com o aplicativo do emissor aberto.
 - Tema claro, escuro ou do sistema (Configurações > Aparência).
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o

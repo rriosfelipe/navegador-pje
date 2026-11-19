@@ -22,9 +22,11 @@ const PADRAO = {
   faixa: '#1f3a5f',
   // Nome no cabeçalho das páginas internas (a segunda palavra em destaque).
   nomeHtml: 'Navegador <span>PJe</span>',
-  // IDs do catálogo de extensoes-loja.js instalados sozinhos na primeira abertura: o Certisign
-  // WebSigner (assinatura em sites que o usam, com certificado A1, A3 ou em nuvem).
-  extensoesPadrao: ['acfifjfajpekbmhmjppnmmjgmhjkildl'],
+  // IDs do catálogo de extensoes-loja.js instalados sozinhos na primeira abertura. Nenhum: o PJe
+  // assina pelo PJe Office, e o Certisign WebSigner só serve a sites que o pedem. Ele continua no
+  // catálogo, para instalar em Configurações ou quando um site abre a página de instalação.
+  // Quem já o tem instalado continua com ele até remover.
+  extensoesPadrao: [],
   pastaIcone: path.join(RAIZ, 'assets')
 }
 
