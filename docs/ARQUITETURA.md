@@ -26,6 +26,7 @@ src/main/certificates.js          seleção de certificado digital (A1/A3)
 src/main/downloads.js             gerenciador de downloads
 src/main/impressao.js             imprimir: pergunta PDF ou impressora; window.print() da página e dos iframes
 src/main/busca.js                 localizar na página (Ctrl+F): barra em WebContentsView, findInPage
+src/main/dicas.js                 atrasa os balões do Angular Material (PJe 2) em *.jus.br: CSS de visibility no mat-tooltip-component
 src/main/claude.js                enviar ao Claude: copia seleção/texto da aba e abre claude.ai no navegador padrão
 src/main/pjeoffice.js             compatibilidade PJe Office / Shodõ (localhost)
 src/main/ipc-internal.js          handlers IPC das páginas pje://

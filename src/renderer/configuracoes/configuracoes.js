@@ -11,6 +11,10 @@
       claro: 'As telas do navegador ficam sempre claras.',
       escuro: 'As telas do navegador ficam sempre escuras.'
     },
+    dicasAtrasar: [
+      'As dicas do PJe aparecem só com o mouse parado. Recarregue as abas abertas.',
+      'As dicas do PJe voltam a aparecer a cada passagem do mouse. Recarregue as abas abertas.'
+    ],
     restaurarSessao: [
       'Na próxima vez, o navegador reabre as abas que estavam abertas.',
       'Na próxima vez, o navegador abre só a página inicial.'

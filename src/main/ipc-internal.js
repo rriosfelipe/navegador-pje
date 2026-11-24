@@ -162,6 +162,7 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   const OPCOES = {
     // Aparência: "sistema", "claro" ou "escuro".
     tema: { ler: () => tema.tema(), definir: (v) => tema.definir(v), valido: (v) => typeof v === 'string' && tema.TEMAS.includes(v) },
+    dicasAtrasar: daStore('dicasAtrasar'),
     restaurarSessao: daStore('restaurarSessao'),
     confirmarFechar: daStore('confirmarFechar'),
     senhasPreencherAoAbrir: { ler: () => senhas.preencherAoAbrir(), definir: (v) => senhas.definirPreencherAoAbrir(v) },

@@ -76,6 +76,9 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   anexar.
 - Localizar na página (`Ctrl+F`), nas abas e nas janelas abertas pelos sites: `Enter`/`F3` vai
   para a próxima ocorrência, `Shift+Enter`/`Shift+F3` para a anterior, `Esc` fecha.
+- Dicas do PJe 2 só com o mouse parado: os balões pretos que o PJe mostra ao passar o mouse
+  aparecem depois de 1 segundo parado sobre o item, e não a cada passagem. Continuam disponíveis
+  para ler um nome cortado no campo. Desliga-se em Configurações > Aparência.
 - A lista de tribunais é atualizada sozinha uma vez por dia a partir do site do CNJ.
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.

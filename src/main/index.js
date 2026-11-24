@@ -570,6 +570,7 @@ function iniciar() {
 
   function aoCriarWebContents(_evento, wc) {
     impressao.observar(wc);
+    require('./dicas').observar(wc);
     extensoesLoja.observar(wc, (w) => {
       const j = JanelaPJe.deWebContents(w);
       return j && j.window && !j.window.isDestroyed() ? j.window : null;
