@@ -17,6 +17,8 @@ const DIR_RENDERER = path.join(RAIZ, 'src', 'renderer');
 const DIR_DATA = path.join(RAIZ, 'data');
 const PRELOAD_INTERNO = path.join(RAIZ, 'src', 'preload', 'internal.js');
 const PRELOAD_COMPAT = path.join(RAIZ, 'src', 'preload', 'extensao-compat.js');
+// ID do Certisign WebSigner na Chrome Web Store, oferecido até a 0.3.6 (ver limparWebSigner).
+const ID_WEBSIGNER = 'acfifjfajpekbmhmjppnmmjgmhjkildl';
 const PRELOAD_SENHAS = path.join(RAIZ, 'src', 'preload', 'senhas.js');
 const PRELOAD_OTP = path.join(RAIZ, 'src', 'preload', 'otp.js');
 const PRELOAD_SESSAO = path.join(RAIZ, 'src', 'preload', 'sessao.js');
@@ -74,7 +76,6 @@ function iniciar() {
   const certificates = require('./certificates');
   const downloads = require('./downloads');
   const ipcInterno = require('./ipc-internal');
-  const extensoesLoja = require('./extensoes-loja');
   const impressao = require('./impressao');
   const busca = require('./busca');
   const { JanelaPJe } = require('./window');
@@ -289,6 +290,16 @@ function iniciar() {
 
   // ---- extensões ------------------------------------------------------------------------------
 
+  // Até a 0.3.6 o navegador oferecia o Certisign WebSigner, baixado da Chrome Web Store para
+  // userData/extensoes. Saiu: o PJe assina pelo PJe Office. Quem o instalou fica sem os arquivos
+  // e sem os dados dele; o programa da Certisign no Windows é do usuário e não é tocado.
+  function limparWebSigner(s) {
+    const pastas = [path.join(app.getPath('userData'), 'extensoes')];
+    if (s.storagePath) pastas.push(path.join(s.storagePath, 'Local Extension Settings', ID_WEBSIGNER));
+    for (const pasta of pastas) fs.rm(pasta, { recursive: true, force: true }, () => {});
+    if (store.get('extensoesLoja') !== undefined) store.set('extensoesLoja', undefined);
+  }
+
   function caminhoAuthenticator() {
     return app.isPackaged
       ? path.join(process.resourcesPath, 'extensions', 'authenticator')
@@ -303,10 +314,10 @@ function iniciar() {
 
   // Versões antigas carregavam a extensão sem `key`, com o ID derivado da pasta. Na primeira
   // abertura com o ID fixo, copia as contas (chrome.storage.local) da pasta antiga mais recente.
-  // A pasta antiga fica intacta. As extensões do catálogo (WebSigner) têm ID fixo e não são uma
-  // versão antiga do Authenticator: os dados delas nunca entram na cópia.
+  // A pasta antiga fica intacta. Os dados do Certisign WebSigner (ID fixo, oferecido até a 0.3.6)
+  // não são de uma versão antiga do Authenticator e nunca entram na cópia.
   function migrarDadosAuthenticator(s, dir) {
-    const doCatalogo = new Set(extensoesLoja.CATALOGO.map((e) => e.id));
+    const doCatalogo = new Set([ID_WEBSIGNER]);
     try {
       const manifesto = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
       if (!manifesto.key || !s.storagePath) return;
@@ -571,10 +582,6 @@ function iniciar() {
   function aoCriarWebContents(_evento, wc) {
     impressao.observar(wc);
     require('./dicas').observar(wc);
-    extensoesLoja.observar(wc, (w) => {
-      const j = JanelaPJe.deWebContents(w);
-      return j && j.window && !j.window.isDestroyed() ? j.window : null;
-    });
     wc.on('before-input-event', (evento, input) => {
       const comando = comandoExtensao(input);
       if (!comando) return;
@@ -698,8 +705,7 @@ function iniciar() {
     configurarOtp(sessao);
 
     await carregarAuthenticator(sessao);
-    // Extensões de assinatura instaladas pela loja (WebSigner): carregam antes das abas.
-    await extensoesLoja.configurar(sessao).catch((erro) => console.warn('[extensões] loja:', erro.message));
+    limparWebSigner(sessao);
 
     abrirJanelasIniciais(urlDoArgv(process.argv));
     resolverPronto();

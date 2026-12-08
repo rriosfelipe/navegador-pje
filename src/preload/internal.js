@@ -47,9 +47,6 @@ if (location.protocol === 'pje:') {
       ipcRenderer.invoke('pje:config-definir', String(chave || ''), typeof valor === 'string' ? valor : !!valor),
     escolherPastaDownloads: () => ipcRenderer.invoke('pje:config-pasta-downloads'),
     pastaDownloadsPadrao: () => ipcRenderer.invoke('pje:config-pasta-downloads-padrao'),
-    extensoesLoja: () => ipcRenderer.invoke('pje:extensoes-loja'),
-    instalarExtensaoLoja: (id) => ipcRenderer.invoke('pje:extensoes-loja-instalar', String(id || '')),
-    removerExtensaoLoja: (id) => ipcRenderer.invoke('pje:extensoes-loja-remover', String(id || '')),
     otpOpcoes: () => ipcRenderer.invoke('pje:otp-opcoes'),
     otpContas: () => ipcRenderer.invoke('pje:otp-contas'),
     otpVincular: (host, conta) => ipcRenderer.invoke('pje:otp-vincular', String(host || ''), {

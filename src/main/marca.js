@@ -3,7 +3,7 @@
 // Marca do app. O padrão é o Navegador PJe. Um build pode trazer outra marca (outro nome, ícone,
 // identificador no Windows, pasta de dados e cores) numa pasta "marca/" na raiz do app, colocada
 // pelo script de build dessa marca, fora deste repositório:
-//   marca/marca.json  { id, nome, appId, faixa, nomeHtml, extensoesPadrao }
+//   marca/marca.json  { id, nome, appId, faixa, nomeHtml }
 //   marca/icon.ico, marca/icon.png
 // As cores ficam em src/renderer/marca.css, que o mesmo script substitui (aqui ele vem vazio).
 // As funções são as mesmas em todas as marcas.
@@ -22,11 +22,6 @@ const PADRAO = {
   faixa: '#1f3a5f',
   // Nome no cabeçalho das páginas internas (a segunda palavra em destaque).
   nomeHtml: 'Navegador <span>PJe</span>',
-  // IDs do catálogo de extensoes-loja.js instalados sozinhos na primeira abertura. Nenhum: o PJe
-  // assina pelo PJe Office, e o Certisign WebSigner só serve a sites que o pedem. Ele continua no
-  // catálogo, para instalar em Configurações ou quando um site abre a página de instalação.
-  // Quem já o tem instalado continua com ele até remover.
-  extensoesPadrao: [],
   pastaIcone: path.join(RAIZ, 'assets')
 }
 
@@ -40,7 +35,6 @@ function carregar() {
     return {
       ...PADRAO,
       ...dados,
-      extensoesPadrao: Array.isArray(dados.extensoesPadrao) ? dados.extensoesPadrao : [],
       pastaIcone: PASTA_MARCA
     }
   } catch (erro) {

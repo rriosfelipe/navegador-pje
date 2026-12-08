@@ -28,14 +28,6 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   (`gru.jt.jus.br`), com tribunal, categoria e serviço escolhidos e o CPF/CNPJ do reclamado (com
   mais de um, o navegador pergunta quem paga). Depósito recursal: abre o SIF do TRT, que oferece
   Caixa ou Banco do Brasil. Valor, conferência e emissão ficam com você; nada é enviado sozinho.
-- Extensões de assinatura digital (hoje, o Certisign WebSigner), para sites que as pedem. O PJe
-  não usa: assina pelo PJe Office. O WebSigner não vem instalado; instale em Configurações >
-  Extensões de assinatura, ou aceite a oferta quando um site abrir a página de instalação dele.
-  É baixado da Chrome Web Store (o arquivo da extensão não vai dentro do instalador), conferido
-  pela assinatura do fornecedor e carregado em toda abertura; dá para remover em Configurações.
-  O programa do fornecedor no Windows continua necessário. O WebSigner lista os certificados do
-  repositório pessoal do Windows: A1 importado, A3 em token com o programa do fabricante, ou em
-  nuvem com o aplicativo do emissor aberto.
 - Tema claro, escuro ou do sistema (Configurações > Aparência).
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
@@ -83,11 +75,22 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - `window.open` do PJe (documentos, assinatura) abre como janela popup, preservando
   `window.opener`.
 
-## Uso
+## Instalação
 
-Requer Windows ou Linux e Node.js (testado com a versão 24). No Linux, veja
-[`docs/LINUX.md`](docs/LINUX.md) (instalação e certificado digital pelo NSS). Não há instalador publicado: o app roda a
-partir do código-fonte.
+No Windows, baixe o `Navegador-PJe-Setup-<versão>.exe` da página
+[Releases](https://github.com/rriosfelipe/navegador-pje/releases) e execute. A instalação é por
+usuário (não pede administrador) e permite escolher a pasta.
+
+O instalador não tem assinatura de código reconhecida pelo Windows. Na primeira execução, o
+SmartScreen mostra "O Windows protegeu o computador": clique em **Mais informações** e depois em
+**Executar assim mesmo**. Quem preferir pode gerar o próprio instalador a partir do código, como
+abaixo.
+
+No Linux, veja [`docs/LINUX.md`](docs/LINUX.md) (instalação e certificado digital pelo NSS).
+
+## Uso a partir do código-fonte
+
+Requer Windows ou Linux e Node.js (testado com a versão 24).
 
 ```powershell
 npm install
