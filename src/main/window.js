@@ -11,6 +11,7 @@ const RAIZ = path.join(__dirname, '..', '..');
 const UI_HTML = path.join(RAIZ, 'src', 'renderer', 'chrome', 'index.html');
 const UI_PRELOAD = path.join(RAIZ, 'dist', 'preload-chrome.js');
 const marca = require('./marca');
+const { converterCnj, extrairCnjs } = require('./cnj');
 const ICONE = marca.icone();
 const PAGINA_INICIAL = 'pje://inicio/';
 const PAGINA_DOWNLOADS = 'pje://downloads/';
@@ -27,6 +28,12 @@ const INTERVALO_SESSAO_MS = 2000;
 let timerSessao = null;
 let ultimaSessao = null;
 let encerradas = []; // janelas que fecharam por causa de um pedido de encerrar ainda em curso
+// A pessoa já aceitou cancelar os downloads nesta tentativa de fechar (vale até desistir).
+let downloadsAceitos = false;
+// A pessoa acabou de escolher "Continuar baixando": as outras janelas, que o mesmo pedido de sair
+// manda fechar logo em seguida, também ficam.
+let desistindoDeFechar = false;
+const DESISTENCIA_MS = 300;
 
 function existe(arquivo) {
   try {
@@ -59,10 +66,44 @@ function extensaoAuthenticator() {
   }
 }
 
+const RAMOS_DA_JUSTICA = {
+  1: 'do Supremo Tribunal Federal',
+  2: 'do Conselho Nacional de Justiça',
+  3: 'do Superior Tribunal de Justiça',
+  4: 'da Justiça Federal',
+  5: 'da Justiça do Trabalho',
+  6: 'da Justiça Eleitoral',
+  7: 'da Justiça Militar da União',
+  8: 'da Justiça dos Estados',
+  9: 'da Justiça Militar dos Estados'
+};
+
+// Número de processo digitado na barra de endereço: nunca vai para um buscador, que é mandar o
+// número a terceiro. Na Justiça do Trabalho, abre a consulta do próprio tribunal; nos outros
+// ramos não há um endereço que sirva para todos, e a pessoa é avisada.
+// Devolve null (não é número de processo) ou { numero, ramo, url } (url null: sem consulta).
+function processoDigitado(texto) {
+  texto = String(texto || '').trim();
+  let numero = converterCnj(texto);
+  // Número colado com rótulo ou pontuação ("processo nº ...", ponto final): vale o número. Texto
+  // com cara de endereço (barra, interrogação, sinal de igual) segue como endereço.
+  if (!numero && !/[/?#=&]/.test(texto)) numero = extrairCnjs(texto)[0] || null;
+  if (!numero) return null;
+  const digitos = numero.replace(/\D/g, '');
+  const ramo = Number(digitos[13]);
+  const tribunal = Number(digitos.slice(14, 16));
+  const url = ramo === 5 && tribunal >= 1 && tribunal <= 24
+    ? `https://pje.trt${tribunal}.jus.br/consultaprocessual/detalhe-processo/${numero}`
+    : null;
+  return { numero, ramo: RAMOS_DA_JUSTICA[ramo] || '', url };
+}
+
 // Converte o texto digitado na barra de endereço em URL navegável.
 function resolverEndereco(texto) {
   texto = String(texto || '').trim();
   if (!texto) return null;
+  const processo = processoDigitado(texto);
+  if (processo) return processo.url;
   const temEspaco = /\s/.test(texto);
 
   if (!temEspaco) {
@@ -136,12 +177,22 @@ function resumoDownloads(lista) {
     }
   }
   const progresso = ativos.length && total > 0 && !desconhecido ? Math.min(1, recebidos / total) : null;
-  return { ativos: ativos.length, progresso };
+  // O último que terminou ou falhou: a barra mostra um aviso curto ao lado do botão.
+  let ultimo = null;
+  for (const d of Array.isArray(lista) ? lista : []) {
+    if (!d || !d.fim || (d.estado !== 'concluido' && d.estado !== 'interrompido')) continue;
+    if (!ultimo || d.fim > ultimo.fim) ultimo = { id: d.id, nome: d.nome, estado: d.estado, fim: d.fim };
+  }
+  return { ativos: ativos.length, progresso, ultimo };
 }
 
 class JanelaPJe {
   // true entre o pedido de encerrar o app e o fim (ou a desistência): ver aoEncerrar().
   static encerrando = false;
+
+  // O app continua aberto depois de fechada a última janela? Aqui, nunca. Fica como ponto único
+  // para uma variação do navegador que tenha ícone na área de notificação.
+  static continuaSemJanelas = () => false;
 
   // deps: { session, extensions, store, tribunais, downloads }
   static configurar(dependencias) {
@@ -206,6 +257,7 @@ class JanelaPJe {
   // A pessoa desistiu de sair (Cancelar, ou "Ficar na página"): o app não está mais encerrando,
   // e as janelas que já tinham fechado por causa do pedido voltam.
   static desistirDeEncerrar() {
+    downloadsAceitos = false;
     if (!JanelaPJe.encerrando) return;
     JanelaPJe.encerrando = false;
     const voltar = encerradas;
@@ -444,6 +496,18 @@ class JanelaPJe {
   }
 
   navegar(texto) {
+    const processo = processoDigitado(texto);
+    if (processo && !processo.url) {
+      dialog.showMessageBox(this.window, {
+        type: 'info',
+        title: NOME,
+        message: `${processo.numero} é um número de processo${processo.ramo ? ` ${processo.ramo}` : ''}.`,
+        detail: `O ${NOME} não pesquisa número de processo em buscador. Abra o PJe do tribunal e use a consulta de processos de lá.`,
+        buttons: ['OK'],
+        noLink: true
+      }).catch(() => {});
+      return false;
+    }
     const url = resolverEndereco(texto);
     if (!url) return false;
     const tab = this.selecionada;
@@ -560,6 +624,36 @@ class JanelaPJe {
         if (abas || this._desistiuDeEncerrar()) evento.preventDefault();
         return;
       }
+      if (desistindoDeFechar) {
+        evento.preventDefault();
+        return;
+      }
+      // Fechar o app cancela os downloads em andamento: pergunta antes, uma vez por tentativa.
+      const baixando = this._fecharConfirmado || downloadsAceitos ? 0 : this._downloadsQueSeriamCancelados();
+      if (baixando) {
+        const resposta = dialog.showMessageBoxSync(win, {
+          type: 'warning',
+          title: NOME,
+          message: baixando === 1 ? 'Há um download em andamento.' : `Há ${baixando} downloads em andamento.`,
+          detail: `Fechar o ${NOME} agora cancela ${baixando === 1 ? 'esse download' : 'esses downloads'}, e o arquivo não fica na pasta.`,
+          buttons: ['Continuar baixando', 'Fechar e cancelar'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true
+        });
+        if (resposta !== 1) {
+          evento.preventDefault();
+          // A pergunta é síncrona e o pedido de sair ainda vai mandar fechar as outras janelas:
+          // a desistência vale para todas, e só depois o app deixa de estar encerrando.
+          desistindoDeFechar = true;
+          setTimeout(() => {
+            desistindoDeFechar = false;
+            JanelaPJe.desistirDeEncerrar();
+          }, DESISTENCIA_MS);
+          return;
+        }
+        downloadsAceitos = true;
+      }
       if (!this._fecharConfirmado && abas > 1 && deps.store.get('confirmarFechar', true) !== false) {
         evento.preventDefault();
         if (this._confirmando) return;
@@ -644,8 +738,20 @@ class JanelaPJe {
       // Janelas auxiliares ocultas (leitor do Authenticator, por exemplo) impedem o
       // 'window-all-closed'; sem janela do navegador aberta, o app encerra mesmo assim. E, se o
       // app estava encerrando, o pedido de sair foi interrompido para as abas fecharem: continua.
-      if (!janelas.size || JanelaPJe.encerrando) app.quit();
+      if (JanelaPJe.encerrando || (!janelas.size && !JanelaPJe.continuaSemJanelas())) app.quit();
     });
+  }
+
+  // Downloads que morreriam se esta janela fechasse: só conta quando o app encerra junto (é a
+  // última janela, ou o app já está saindo).
+  _downloadsQueSeriamCancelados() {
+    const encerra = JanelaPJe.encerrando || (janelas.size === 1 && !JanelaPJe.continuaSemJanelas());
+    if (!encerra) return 0;
+    try {
+      return deps.downloads.emAndamento();
+    } catch {
+      return 0;
+    }
   }
 
   // Esta janela começou a fechar porque o app ia encerrar, e a pessoa desistiu no meio.
@@ -793,6 +899,19 @@ class JanelaPJe {
     Menu.buildFromTemplate(modelo).popup({ window: this.window, x: Math.round(x) || 0, y: Math.round(y) || 0 });
   }
 
+  // Todas as abas num menu: com muitas abertas, as últimas ficam fora da faixa.
+  abrirListaAbas(x, y) {
+    const cortar = (s) => (s.length > 70 ? `${s.slice(0, 69)}…` : s);
+    const modelo = this.tabs.lista.map((tab) => ({
+      label: cortar(`${tab.groupLabel ? `${tab.groupLabel} · ` : ''}${tab.titulo || tab.url || 'Nova aba'}`.replace(/&/g, '&&')),
+      type: 'checkbox',
+      checked: this.selecionada === tab,
+      click: () => this.selecionar(tab.id)
+    }));
+    if (!modelo.length) return;
+    Menu.buildFromTemplate(modelo).popup({ window: this.window, x: Math.round(x) || 0, y: Math.round(y) || 0 });
+  }
+
   // Abre a página da extensão numa aba e, a partir dela, o DevTools do service worker.
   inspecionarExtensao(ext) {
     if (!ext) return;
@@ -887,6 +1006,7 @@ function registrarIpc() {
   });
   tratar('chrome:claude', comAba((wc, j) => require('./claude').enviar(wc, j.window)));
   tratar('chrome:menu', (j, p) => j.abrirMenu(Number(p.x), Number(p.y)));
+  tratar('chrome:lista-abas', (j, p) => j.abrirListaAbas(Number(p.x), Number(p.y)));
   tratar('chrome:pronto', (j) => {
     j.uiPronta = true;
     j.enviarEstado();
@@ -902,4 +1022,4 @@ function registrarIpc() {
   });
 }
 
-module.exports = { JanelaPJe, BrowserWindowPJe: JanelaPJe, resolverEndereco, PAGINA_INICIAL };
+module.exports = { JanelaPJe, BrowserWindowPJe: JanelaPJe, resolverEndereco, processoDigitado, PAGINA_INICIAL };

@@ -10,6 +10,8 @@
   const el = {
     abas: $('abas'),
     novaAba: $('btn-nova-aba'),
+    listaAbas: $('btn-lista-abas'),
+    avisoDownload: $('aviso-download'),
     voltar: $('btn-voltar'),
     avancar: $('btn-avancar'),
     recarregar: $('btn-recarregar'),
@@ -279,7 +281,33 @@
         el.abas.insertBefore(no, atual);
       }
     }
+    conferirSobra();
+    // Lista de downloads à vista (pelo botão, pelo menu ou por Ctrl+J): a falha já foi vista.
+    const naFrente = abaSelecionada();
+    if (naFrente && String(naFrente.url || '').startsWith('pje://downloads')) alternarClasse(el.downloads, 'falhou', false);
+    // A aba escolhida fica à vista, mesmo com a faixa rolada.
+    if (abaAVista !== estado.selecionada) {
+      abaAVista = estado.selecionada;
+      const no = nosAba.get(estado.selecionada);
+      if (no) no.raiz.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
+
+  // Abas além da largura da faixa: aparece o botão que lista todas.
+  let abaAVista = null;
+  function conferirSobra() {
+    el.listaAbas.hidden = el.abas.scrollWidth <= el.abas.clientWidth + 1;
+  }
+  new ResizeObserver(conferirSobra).observe(el.abas);
+  el.abas.addEventListener('wheel', (e) => {
+    if (el.abas.scrollWidth <= el.abas.clientWidth) return;
+    e.preventDefault();
+    el.abas.scrollLeft += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  }, { passive: false });
+  el.listaAbas.addEventListener('click', () => {
+    const r = el.listaAbas.getBoundingClientRect();
+    nav.listarAbas(r.left, r.bottom + 2);
+  });
 
   const observadorLargura = new ResizeObserver((entradas) => {
     for (const entrada of entradas) {
@@ -529,7 +557,7 @@
   el.inicio.addEventListener('click', () => nav.inicio());
   el.novaAba.addEventListener('click', () => nav.novaAba());
   el.favorito.addEventListener('click', () => nav.alternarFavorito());
-  el.downloads.addEventListener('click', () => nav.abrirDownloads());
+  el.downloads.addEventListener('click', () => abrirDownloads());
   $('btn-deposito').addEventListener('click', () => nav.abrirGuia('deposito'));
   $('btn-custas').addEventListener('click', () => nav.abrirGuia('custas'));
   $('btn-claude').addEventListener('click', () => nav.enviarClaude());
@@ -568,7 +596,38 @@
         + (progresso != null ? ` — ${Math.round(progresso * 100)}%` : '');
     el.downloads.title = dica;
     el.downloads.setAttribute('aria-label', dica);
+    avisarDownload(d && d.ultimo);
   }
+
+  // O download que acabou de terminar ou de falhar aparece por alguns segundos ao lado do botão;
+  // a falha deixa o botão marcado até a pessoa abrir a lista.
+  const AVISO_RECENTE_MS = 8000;
+  let downloadAvisado = null;
+  let timerAvisoDownload = 0;
+  function avisarDownload(ultimo) {
+    // O mesmo download pode falhar e depois terminar ("tentar de novo"): cada desfecho avisa.
+    const chave = ultimo && ultimo.id ? `${ultimo.id}:${ultimo.estado}` : '';
+    if (!chave || chave === downloadAvisado) return;
+    if (Date.now() - Number(ultimo.fim) > AVISO_RECENTE_MS) return;
+    const falhou = ultimo.estado !== 'concluido';
+    // O que tinha falhado e agora chegou tira a marca de falha do botão.
+    if (!falhou && downloadAvisado === `${ultimo.id}:interrompido`) alternarClasse(el.downloads, 'falhou', false);
+    downloadAvisado = chave;
+    const texto = `${falhou ? 'Falhou' : 'Baixado'}: ${ultimo.nome || 'arquivo'}`;
+    el.avisoDownload.textContent = texto;
+    el.avisoDownload.title = `${texto}. Clique para ver os downloads.`;
+    alternarClasse(el.avisoDownload, 'falhou', falhou);
+    if (falhou) alternarClasse(el.downloads, 'falhou', true);
+    el.avisoDownload.hidden = false;
+    clearTimeout(timerAvisoDownload);
+    timerAvisoDownload = setTimeout(() => { el.avisoDownload.hidden = true; }, falhou ? 15000 : 6000);
+  }
+  function abrirDownloads() {
+    el.avisoDownload.hidden = true;
+    alternarClasse(el.downloads, 'falhou', false);
+    nav.abrirDownloads();
+  }
+  el.avisoDownload.addEventListener('click', abrirDownloads);
 
   // ---------- ligação com o processo principal ----------
 

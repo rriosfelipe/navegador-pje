@@ -15,12 +15,16 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   [navegador oficial do CNJ](https://www.pje.jus.br/navegador/)), busca rápida, favoritos e
   acessos recentes.
 - Abas agrupadas por tribunal: cada tribunal ganha um chip colorido, e os grupos podem ser
-  recolhidos. A aba continua no grupo ao passar pelo SSO (`sso.cloud.pje.jus.br`).
+  recolhidos. A aba continua no grupo ao passar pelo SSO (`sso.cloud.pje.jus.br`). Com abas
+  demais para a largura da janela, a faixa rola (roda do mouse) e um botão lista todas as abas.
+- Número de processo digitado ou colado na barra de endereço (mesmo com um rótulo junto, como
+  "Processo nº ...") não vai ao buscador: se for da Justiça do Trabalho, abre a consulta pública
+  do TRT correspondente; de outro ramo, o navegador avisa.
 - Authenticator na barra de ferramentas. O popup, a leitura de QR code, o preenchimento
   automático (`Ctrl+Shift+A`), a leitura de QR por atalho (`Ctrl+Shift+Q`), a senha e o
   backup em arquivo funcionam.
 - Login com certificado digital A1/A3, com janela própria de escolha e a opção de lembrar o
-  certificado por site.
+  certificado por site (em Configurações > Certificado digital dá para esquecer a escolha).
 - Compatibilidade com o PJe Office (`127.0.0.1:8800`/`8801`) e o Shodõ (`127.0.0.1:9000`),
   com indicador de status na página inicial.
 - Botões **Depósito** e **Custas** na barra: abrem a guia oficial numa aba nova com o número do
@@ -32,7 +36,9 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
 - Gerenciador de downloads (`Ctrl+J`). Em Configurações: a pasta (padrão `Downloads\PJe`), o que
   fazer ao baixar (salvar direto, perguntar onde salvar ou perguntar se abre ou salva) e abrir o
   arquivo ao terminar. Só documentos, planilhas, imagens e arquivos compactados abrem pelo
-  navegador; programas e scripts nunca abrem sozinhos.
+  navegador; programas e scripts nunca abrem sozinhos. Quando um download termina ou falha, a
+  barra avisa; o que falhou fica na lista com "Tentar de novo"; e fechar o navegador com um
+  download em andamento pergunta antes, porque fechar cancela o download.
 - Gerenciador de senhas: oferece salvar o login (criptografado pela proteção de dados do
   Windows ou pelo chaveiro do sistema no Linux) e preenche usuário e senha na próxima visita, assim que a página de login abre, e
   entra sozinho em seguida; as duas coisas podem ser desligadas em Configurações.
@@ -57,7 +63,8 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   padrão; desliga-se em Configurações). Vale enquanto a aba estiver aberta, por até 8 horas
   sem uso real (12 h, 24 h ou sem limite, em Configurações), e não passa do limite máximo que o
   tribunal impõe à sessão. Aviso antes de a
-  sessão expirar por inatividade, com a opção de continuar conectado.
+  sessão expirar por inatividade, com a opção de continuar conectado. Se a renovação descobrir
+  que o tribunal já encerrou a sessão, a aba avisa na hora, e não só quando você envia algo.
 - Configurações (menu ⋮ ou `Ctrl+,`, página `pje://configuracoes/`): ao abrir, continuar de onde
   parou ou abrir só a página inicial; ao fechar, perguntar ou não antes de fechar uma janela com
   várias abas; downloads (pasta, perguntar onde salvar ou se abre ou salva, abrir ao terminar);

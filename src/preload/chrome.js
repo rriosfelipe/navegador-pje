@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('navegador', {
   enviarClaude: () => comando('chrome:claude'),
   abrirGuia: (tipo) => comando('chrome:guia', { tipo: tipo === 'custas' ? 'custas' : 'deposito' }),
   abrirMenu: (x, y) => comando('chrome:menu', { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) }),
+  listarAbas: (x, y) => comando('chrome:lista-abas', { x: Math.round(Number(x) || 0), y: Math.round(Number(y) || 0) }),
   pronto: () => comando('chrome:pronto'),
   onEstado: (cb) => ouvir('chrome:estado', cb),
   onDownloads: (cb) => ouvir('chrome:downloads', cb),

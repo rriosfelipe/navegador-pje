@@ -124,6 +124,15 @@ body {
 .botao-icone.perigo:hover { color: var(--perigo); }
 .botao-icone svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
+.aviso {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 16px); z-index: 30; max-width: calc(100% - 32px);
+  background: var(--cabecalho-1); color: #fff; padding: 11px 18px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .12); box-shadow: var(--sombra);
+  font-size: 14px; font-weight: 500; opacity: 0; pointer-events: none;
+  transition: opacity 200ms, transform 200ms;
+}
+.aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
+
 .vazio { text-align: center; padding: 48px 16px; color: var(--texto-2); }
 .vazio svg { color: var(--laranja); }
 .vazio p { margin: 4px 0; }

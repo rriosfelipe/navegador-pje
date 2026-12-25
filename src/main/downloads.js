@@ -18,6 +18,7 @@ const sessoesConfiguradas = new WeakSet()
 const reservados = new Set()
 
 let carregado = false
+let sessaoPadrao = null
 let timerEmissao = null
 let ultimaEmissao = 0
 
@@ -223,32 +224,62 @@ function caminhoUnico(pasta, nome) {
   return candidato
 }
 
+// Um download que não terminou deixa na pasta um arquivo pela metade com o nome final. Só é
+// apagado o que este app criou com nome novo (registro.novo); um arquivo que a pessoa mandou
+// sobrescrever na janela de salvar não é tocado.
+function apagarParcial(registro) {
+  if (!registro.novo || !registro.caminho) return
+  try {
+    fs.rmSync(registro.caminho, { force: true })
+  } catch (erro) {
+    console.warn('[downloads] arquivo incompleto não apagado:', erro.message)
+  }
+}
+
 function carregar() {
   if (carregado) return
   carregado = true
   const salvos = store.get(CHAVE_STORE, [])
   if (!Array.isArray(salvos)) return
+  let mudou = false
   for (const d of salvos) {
-    if (d && d.id && d.caminho && fs.existsSync(d.caminho)) {
+    if (!d || !d.id || !d.caminho) continue
+    if (d.estado === 'interrompido' || d.estado === 'progresso') {
+      // Estava baixando quando o app fechou sem aviso (travamento, queda de energia): fica na
+      // lista como "Falhou", para a pessoa saber que aquele arquivo não chegou.
+      const registro = { ...d, estado: 'interrompido', pausado: false, fim: d.fim || d.inicio || Date.now() }
+      // O pedaço que ficou na pasta não serve mais: não há como continuar de onde parou. A marca
+      // só vem guardada de um download que ainda estava vivo quando o app fechou.
+      if (registro.novo) apagarParcial(registro)
+      delete registro.novo
+      if (d.estado === 'progresso' || d.novo) mudou = true
+      itens.push(registro)
+    } else if (fs.existsSync(d.caminho)) {
       itens.push({ ...d, estado: 'concluido', pausado: false })
     }
   }
   itens.splice(MAX_ITENS)
+  if (mudou) persistir()
 }
 
+// Guarda os concluídos, os que falharam e os que estão em andamento (estes para o caso de o app
+// não fechar direito). Cancelado pela pessoa não fica.
 function persistir() {
-  const concluidos = itens
-    .filter((d) => d.estado === 'concluido')
+  const guardados = itens
+    .filter((d) => d.estado === 'concluido' || d.estado === 'interrompido' || d.estado === 'progresso')
     .slice(0, MAX_ITENS)
-    .map(({ id, nome, caminho, url, recebidos, total, inicio, fim }) => ({
-      id, nome, caminho, url, recebidos, total, estado: 'concluido', pausado: false, inicio, fim,
+    .map(({ id, nome, caminho, url, recebidos, total, estado, inicio, fim, novo, mime, semRepeticao }) => ({
+      id, nome, caminho, url, recebidos, total, estado, pausado: false, inicio, fim,
+      ...(novo ? { novo: true } : {}), ...(mime ? { mime } : {}), ...(semRepeticao ? { semRepeticao: true } : {}),
     }))
-  store.set(CHAVE_STORE, concluidos)
+  store.set(CHAVE_STORE, guardados)
 }
+
+const emAndamento = () => itens.filter((d) => d.estado === 'progresso').length
 
 function lista() {
   carregar()
-  return itens.map((d) => ({ ...d }))
+  return itens.map((d) => ({ ...d, repetivel: d.estado !== 'concluido' && d.estado !== 'progresso' && (podeRepetir(d) || podeContinuar(d)) }))
 }
 
 function emitir() {
@@ -327,6 +358,8 @@ async function salvarPdf(webContents, janela, opcoes = {}) {
     pausado: false,
     inicio: Date.now(),
     fim: null,
+    // O endereço é o da página, não o de um arquivo: "tentar de novo" baixaria o HTML dela.
+    semRepeticao: true,
   }
   itens.unshift(registro)
   aparar()
@@ -339,6 +372,8 @@ async function salvarPdf(webContents, janela, opcoes = {}) {
     persistir()
   } catch (erro) {
     registro.estado = 'interrompido'
+    registro.fim = Date.now()
+    persistir()
     console.warn('[downloads] falha ao salvar o PDF:', erro.message)
     caixa(janela || janelaPara(webContents), 'showMessageBox', {
       type: 'error',
@@ -362,6 +397,22 @@ function aoBaixar(event, item, webContents) {
   carregar()
   const nomeOriginal = nomeSeguro(item.getFilename())
   const cadeia = typeof item.getURLChain === 'function' ? item.getURLChain() : [item.getURL()]
+  const mime = String((typeof item.getMimeType === 'function' && item.getMimeType()) || '')
+  // Nova tentativa em que o site devolveu uma página no lugar do arquivo (a sessão caiu, ou o
+  // arquivo tinha sido pedido por formulário): guardar isso com o nome do arquivo enganaria.
+  const esperado = cadeia.map((u) => repeticoes.get(u)).find(Boolean)
+  for (const u of cadeia) repeticoes.delete(u)
+  if (esperado && esperado.mime && !/html/i.test(esperado.mime) && /html/i.test(mime)) {
+    event.preventDefault()
+    itens.unshift({
+      id: novoId(), nome: esperado.nome, caminho: esperado.caminho, url: item.getURL(), recebidos: 0, total: 0,
+      estado: 'interrompido', pausado: false, inicio: Date.now(), fim: Date.now(), mime: esperado.mime, semRepeticao: true,
+    })
+    aparar()
+    persistir()
+    agendarEmissao(true)
+    return
+  }
   const modo = cadeia.some((u) => pedirLocal.delete(u)) ? 'perguntar-local' : acaoAoBaixar()
   // "perguntar": baixa numa pasta temporária enquanto a pessoa decide; o arquivo é movido depois.
   // "perguntar-local": o próprio Electron mostra a janela de salvar (setSaveDialogOptions).
@@ -393,10 +444,13 @@ function aoBaixar(event, item, webContents) {
     pausado: false,
     inicio: Date.now(),
     fim: null,
+    novo: !!reservado,
+    mime,
   }
   itens.unshift(registro)
   ativos.set(id, item)
   aparar()
+  persistir()
 
   decisao.then((d) => {
     if (d === 'cancelar' && ativos.has(id)) item.cancel()
@@ -415,7 +469,16 @@ function aoBaixar(event, item, webContents) {
     registro.recebidos = item.getReceivedBytes()
     registro.total = item.getTotalBytes()
     registro.pausado = item.isPaused()
+    const antes = registro.estado
     registro.estado = estado === 'interrupted' ? 'interrompido' : 'progresso'
+    // Parou no meio (rede caiu, por exemplo) e ainda pode continuar: aparece como "Falhou", com
+    // "Tentar de novo", e fica guardado assim para o caso de o app fechar antes.
+    if (registro.estado !== antes) {
+      registro.fim = registro.estado === 'interrompido' ? Date.now() : null
+      persistir()
+      agendarEmissao(true)
+      return
+    }
     agendarEmissao()
   })
 
@@ -428,6 +491,14 @@ function aoBaixar(event, item, webContents) {
     registro.pausado = false
     registro.fim = Date.now()
     registro.estado = estado === 'completed' ? 'concluido' : estado === 'cancelled' ? 'cancelado' : 'interrompido'
+    // "Tentar de novo" tentou continuar de onde parou e não deu: recomeça do zero, sozinho.
+    const recomecar = registro.estado === 'interrompido' && registro.retomada && podeRepetir(registro) && !!sessaoPadrao
+    delete registro.retomada
+    if (recomecar) {
+      apagarParcial(registro)
+      baixarDoZero(registro)
+      return
+    }
 
     let abrir = registro.estado === 'concluido' && abrirAoConcluir()
     if (registro.estado === 'concluido' && modo === 'perguntar') {
@@ -477,8 +548,14 @@ function aoBaixar(event, item, webContents) {
       }
     }
     if (registro.estado !== 'concluido') abrir = false
+    // Falhou no meio: o pedaço que ficou na pasta com o nome final passaria por arquivo inteiro.
+    if (registro.estado === 'interrompido' && estado !== 'completed') apagarParcial(registro)
+    // Terminou, de um jeito ou de outro: o caminho deixa de ser "um pedaço que o navegador criou".
+    // Com a marca guardada, a próxima abertura apagaria o que estivesse ali, e podia já ser outro
+    // arquivo, inteiro, baixado depois com o mesmo nome.
+    delete registro.novo
 
-    if (registro.estado === 'concluido') persistir()
+    persistir()
     agendarEmissao(true)
     if (abrir && podeAbrirSozinho(registro.caminho)) {
       const erro = await shell.openPath(registro.caminho)
@@ -494,6 +571,7 @@ function configurar(session) {
   limparTemporarios()
   if (sessoesConfiguradas.has(session)) return
   sessoesConfiguradas.add(session)
+  if (!sessaoPadrao) sessaoPadrao = session
   session.on('will-download', aoBaixar)
 }
 
@@ -519,6 +597,53 @@ async function confirmarAbrir(registro, janela) {
   return response === 1
 }
 
+const podeRepetir = (registro) => !!registro && !registro.semRepeticao && /^https?:\/\//i.test(String(registro.url || ''))
+
+// Novas tentativas pedidas e ainda não chegadas: endereço -> o que se espera receber.
+const repeticoes = new Map()
+
+const ESPERA_REPETICAO_MS = 30000
+
+// Começa o download outra vez, do zero. O registro da tentativa que falhou sai da lista; se o
+// pedido não virar download (o site nem respondeu), ele volta, para a falha não sumir calada.
+function baixarDoZero(registro) {
+  const idx = itens.indexOf(registro)
+  if (idx >= 0) itens.splice(idx, 1)
+  persistir()
+  agendarEmissao(true)
+  const esperado = { nome: registro.nome, caminho: registro.caminho, mime: registro.mime || '' }
+  repeticoes.set(registro.url, esperado)
+  const devolver = () => {
+    if (repeticoes.get(registro.url) !== esperado) return
+    repeticoes.delete(registro.url)
+    registro.estado = 'interrompido'
+    registro.pausado = false
+    registro.fim = Date.now()
+    delete registro.novo
+    if (!itens.includes(registro)) itens.unshift(registro)
+    aparar()
+    persistir()
+    agendarEmissao(true)
+  }
+  const timer = setTimeout(devolver, ESPERA_REPETICAO_MS)
+  if (typeof timer.unref === 'function') timer.unref()
+  try {
+    sessaoPadrao.downloadURL(registro.url)
+  } catch (erro) {
+    console.warn('[downloads] nova tentativa não iniciada:', erro.message)
+    clearTimeout(timer)
+    devolver()
+  }
+}
+function podeContinuar(registro) {
+  const item = registro && ativos.get(registro.id)
+  try {
+    return !!item && item.canResume()
+  } catch {
+    return false
+  }
+}
+
 async function acao(id, nome, janela = null) {
   carregar()
   const registro = itens.find((d) => d.id === id)
@@ -528,7 +653,8 @@ async function acao(id, nome, janela = null) {
   switch (nome) {
     case 'abrir': {
       if (!fs.existsSync(registro.caminho)) return false
-      if (!podeAbrirSozinho(registro.caminho) && !(await confirmarAbrir(registro, janela))) return false
+      // null: a pessoa desistiu na pergunta; false: não deu para abrir.
+      if (!podeAbrirSozinho(registro.caminho) && !(await confirmarAbrir(registro, janela))) return null
       const erro = await shell.openPath(registro.caminho)
       return !erro
     }
@@ -556,8 +682,27 @@ async function acao(id, nome, janela = null) {
       if (item) item.cancel()
       const idx = itens.indexOf(registro)
       if (idx >= 0) itens.splice(idx, 1)
-      if (registro.estado === 'concluido') persistir()
+      persistir()
       agendarEmissao(true)
+      return true
+    }
+    // Baixa de novo um arquivo que falhou. Só endereço http(s): os gerados pela própria página
+    // (blob:, data:) deixaram de existir, e esses a pessoa baixa de novo no site.
+    case 'repetir': {
+      if (registro.estado === 'concluido' || registro.estado === 'progresso') return false
+      // Parou no meio e o Chromium ainda consegue continuar de onde estava.
+      if (podeContinuar(registro)) {
+        registro.retomada = true
+        item.resume()
+        return true
+      }
+      if (!podeRepetir(registro) || !sessaoPadrao) return false
+      // O registro sai da lista antes: o cancelamento do item antigo não mexe mais nela.
+      baixarDoZero(registro)
+      if (item) {
+        item.cancel()
+        apagarParcial(registro)
+      }
       return true
     }
     default:
@@ -580,6 +725,7 @@ module.exports = {
   comExtensao,
   filtrosPara,
   podeAbrirSozinho,
+  emAndamento,
   on: (evento, cb) => eventos.on(evento, cb),
   off: (evento, cb) => eventos.off(evento, cb),
   EventEmitter: eventos,

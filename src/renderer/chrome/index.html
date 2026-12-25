@@ -20,6 +20,7 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
     <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></symbol>
     <symbol id="i-estrela" viewBox="0 0 24 24"><path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></symbol>
+    <symbol id="i-lista" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
     <symbol id="i-banco" viewBox="0 0 24 24"><path d="M4 9.5 12 5l8 4.5M5 19.5h14M6.5 10.5v6.5M10.2 10.5v6.5M13.8 10.5v6.5M17.5 10.5v6.5"/></symbol>
     <symbol id="i-guia" viewBox="0 0 24 24"><path d="M7 3.5h10v17l-2-1.3-1.7 1.3-1.3-1.3-1.3 1.3L9 19.2l-2 1.3z"/><path d="M9.5 8h5M9.5 11h5M9.5 14h3"/></symbol>
@@ -32,6 +33,10 @@
 
   <header id="faixa" role="presentation">
     <div id="abas" role="tablist" aria-label="Abas abertas"></div>
+    <button id="btn-lista-abas" class="btn-nova-aba btn-lista-abas" type="button" aria-haspopup="menu"
+            aria-label="Todas as abas" title="Todas as abas" hidden>
+      <svg class="ico"><use href="#i-lista"/></svg>
+    </button>
     <button id="btn-nova-aba" class="btn-nova-aba" type="button" aria-label="Nova aba" title="Nova aba (Ctrl+T)">
       <svg class="ico"><use href="#i-mais"/></svg>
     </button>
@@ -81,6 +86,7 @@
       <svg class="ico"><use href="#i-enviar"/></svg><span>Claude</span>
     </button>
 
+    <button id="aviso-download" class="aviso-download" type="button" hidden></button>
     <button id="btn-downloads" class="btn btn-downloads" type="button" aria-label="Downloads" title="Downloads (Ctrl+J)">
       <svg class="anel" viewBox="0 0 32 32" aria-hidden="true">
         <circle class="anel-fundo" cx="16" cy="16" r="13"/>

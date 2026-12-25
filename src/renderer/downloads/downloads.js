@@ -14,6 +14,7 @@
     pausar: 'M9 6v12 M15 6v12',
     retomar: 'M8 5.5v13l10-6.5z',
     cancelar: 'M6 6l12 12 M18 6L6 18',
+    repetir: 'M19 12a7 7 0 1 1-2.2-5.1 M19 4.5V8h-3.5',
     remover: 'M5 7h14 M10 7V5h4v2 M7 7l1 12h8l1-12'
   };
 
@@ -23,6 +24,7 @@
     pausar: 'Pausar',
     retomar: 'Retomar',
     cancelar: 'Cancelar',
+    repetir: 'Tentar de novo',
     remover: 'Remover da lista'
   };
 
@@ -69,20 +71,39 @@
     if (it.estado === 'progresso') return it.pausado ? ['Pausado', 'pausado'] : ['Baixando', 'progresso'];
     if (it.estado === 'concluido') return ['Concluído', 'concluido'];
     if (it.estado === 'cancelado') return ['Cancelado', 'cancelado'];
-    if (it.estado === 'interrompido') return ['Falhou', 'interrompido'];
+    // Nova tentativa em que o site devolveu uma página no lugar do arquivo.
+    if (it.estado === 'interrompido') return [it.semRepeticao ? 'Falhou: baixe de novo pela página do site' : 'Falhou', 'interrompido'];
     return [String(it.estado || ''), ''];
   }
 
   function acoesDe(it) {
     if (it.estado === 'progresso') return [it.pausado ? 'retomar' : 'pausar', 'cancelar'];
     if (it.estado === 'concluido') return ['abrir', 'mostrar', 'remover'];
-    return ['remover'];
+    return it.repetivel ? ['repetir', 'remover'] : ['remover'];
   }
 
-  function executar(id, acao) {
-    api.acaoDownload(id, acao).catch(() => {
-      $('aviso').textContent = 'Não foi possível executar a ação.';
-    });
+  let avisoTimer = null;
+  function avisar(texto) {
+    const a = $('aviso');
+    a.textContent = texto;
+    a.classList.add('visivel');
+    clearTimeout(avisoTimer);
+    avisoTimer = setTimeout(() => a.classList.remove('visivel'), 6000);
+  }
+
+  const FALHAS = {
+    abrir: 'Não foi possível abrir o arquivo. Ele pode ter sido movido ou apagado.',
+    repetir: 'Não foi possível baixar de novo. Baixe outra vez pelo site.'
+  };
+
+  // O processo principal devolve false quando a ação não aconteceu (null: a pessoa desistiu).
+  async function executar(it, acao) {
+    try {
+      const feito = await api.acaoDownload(it.id, acao);
+      if (feito === false && FALHAS[acao]) avisar(FALHAS[acao]);
+    } catch {
+      avisar('Não foi possível executar a ação.');
+    }
   }
 
   function extensao(nome) {
@@ -110,7 +131,7 @@
       nome.type = 'button';
       nome.title = it.caminho || it.nome || '';
       if (it.estado === 'concluido') {
-        nome.addEventListener('click', () => executar(it.id, 'abrir'));
+        nome.addEventListener('click', () => executar(it, 'abrir'));
       } else {
         nome.disabled = true;
       }
@@ -166,7 +187,7 @@
         b.title = ROTULOS[acao];
         b.setAttribute('aria-label', `${ROTULOS[acao]}: ${it.nome}`);
         b.appendChild(icone(ICONES[acao]));
-        b.addEventListener('click', () => executar(it.id, acao));
+        b.addEventListener('click', () => executar(it, acao));
         acoes.appendChild(b);
       }
       li.appendChild(acoes);
@@ -187,7 +208,7 @@
       $('vazio-titulo').firstChild.textContent = termo ? 'Nenhum download encontrado.' : 'Nenhum download.';
       $('vazio-texto').textContent = termo
         ? 'Nenhum arquivo com esse nome.'
-        : 'Os arquivos baixados do PJe são salvos na pasta Downloads\\PJe.';
+        : 'Os arquivos baixados aparecem aqui. A pasta de destino é escolhida em Configurações.';
     }
   }
 

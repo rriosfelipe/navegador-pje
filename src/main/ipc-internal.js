@@ -191,12 +191,15 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   };
   // A pasta dos downloads só é lida aqui; muda pela janela de escolher pasta, aberta no processo
   // principal, para a página nunca mandar um caminho.
+  const certificados = require('./certificates');
   const lerConfig = () => {
     const d = downloads.opcoes();
     return {
       ...Object.fromEntries(Object.entries(OPCOES).map(([k, o]) => [k, o.ler()])),
       downloadsPasta: d.pasta,
-      downloadsPastaPadrao: d.pastaPadrao
+      downloadsPastaPadrao: d.pastaPadrao,
+      // Só os sites: a página não recebe nada do certificado em si.
+      certificadosLembrados: certificados.sitesLembrados()
     };
   };
   const daPaginaConfig = (evento) => ((evento.senderFrame && evento.senderFrame.url) || '').startsWith('pje://configuracoes/');
@@ -219,6 +222,10 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   });
   tratarConfig('pje:config-pasta-downloads-padrao', () => {
     downloads.usarPastaPadrao();
+    return lerConfig();
+  });
+  tratarConfig('pje:config-esquecer-certificado', (host) => {
+    certificados.esquecer(String(host || ''));
     return lerConfig();
   });
 

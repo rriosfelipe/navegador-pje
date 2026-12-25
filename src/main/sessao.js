@@ -17,6 +17,8 @@ const TOPO_ABAS = 80
 const TICK_MS = 30000
 // Renovação por conta própria (ligada por padrão): 5 min cobre tribunais com sessão de 15 min.
 const MANTER_ATIVO_MS = 5 * 60000
+// Uso real da aba há menos que isto: a página já viu a pessoa, e a presença simulada não é enviada.
+const USO_RECENTE_MS = 60000
 // Sem uso real da aba (mouse/teclado do usuário) pelo tempo escolhido em Configurações, a
 // renovação para: uma estação deixada ligada à noite não fica com o PJe aberto indefinidamente.
 // 0 = sem limite (a renovação segue enquanto a aba estiver aberta).
@@ -243,28 +245,66 @@ const CODIGO_MANTER = `(async () => {
     const r = await pedir(location.origin + contexto + '/seam/resource/rest/api/sincronia/sessao');
     if (r.ok) return r;
   }
-  return pedir(location.href);
+  const r = await pedir(location.href);
+  // Redirecionou: para onde? Seguindo sem ler o conteúdo (no-cors), o destino no próprio site
+  // mostra o endereço final e o destino em outro site (o SSO) volta como resposta opaca. Se nem
+  // isso responder (rede caiu no meio), não dá para saber, e nada se afirma sobre a sessão.
+  if (r.redirecionou) {
+    const d = await fetch(location.href, { credentials: 'include', method: 'GET', cache: 'no-store', redirect: 'follow', mode: 'no-cors' })
+      .then((s) => ({ opaca: s.type === 'opaque', url: s.url }))
+      .catch(() => null);
+    r.destino = !d ? 'desconhecido' : d.opaca ? 'fora' : /login\\.seam|\\/auth\\/realms\\/|\\/login(\\/|\\?|#|$)/i.test(d.url) ? 'login' : 'outro';
+  }
+  return r;
 })()`
 
-async function manterVivo(aba) {
-  if (aba.wc.isDestroyed()) return false
+// O servidor respondeu que não há mais sessão: pediu autenticação (401) ou mandou para a tela de
+// login ou para o SSO. Falha de rede, erro do servidor e redirecionamento para outra página do
+// próprio sistema não dizem nada sobre a sessão: marcar "expirada" à toa pararia a renovação de
+// uma sessão que ainda vale.
+const sessaoPerdida = (r) =>
+  !!r && (r.status === 401 || (r.redirecionou === true && (r.destino === 'login' || r.destino === 'fora')))
+
+// Resolve com 'renovada', 'perdida' ou 'falhou' (não deu para saber: rede fora, erro do servidor,
+// redirecionamento para outra página do sistema).
+async function renovar(aba) {
+  if (aba.wc.isDestroyed()) return 'falhou'
   try {
     const r = await aba.wc.executeJavaScript(CODIGO_MANTER, false)
-    // Redirecionamento (para login.seam ou para o SSO) indica sessão já perdida.
+    if (sessaoPerdida(r)) return 'perdida'
+    // Só a resposta normal conta como renovação. Redirecionamento para outra página do próprio
+    // sistema não diz nem que a sessão caiu nem que foi renovada: fica como estava.
     if (r && r.ok && !r.redirecionou) {
       renovado(aba)
-      return true
+      return 'renovada'
     }
   } catch (erro) {
     console.warn('[sessao] falha ao manter a sessão ativa:', erro.message)
   }
-  return false
+  return 'falhou'
 }
+
+const manterVivo = async (aba) => (await renovar(aba)) === 'renovada'
 
 // Movimento de mouse sintético dentro da aba: a página enxerga como presença do usuário. É o
 // que segura o PJe 2 (pjekz), que encerra a sessão por inatividade no próprio front-end e
 // renova o token sozinho enquanto vê atividade; nos PJe 1.x afasta o aviso de expiração da
 // própria página. Funciona com a aba em segundo plano.
+// O movimento enviado pelo navegador (sendInputEvent) só chega à página que está à vista. Aba em
+// segundo plano, janela minimizada ou coberta por outra não o recebem, e é justamente aí que a
+// pessoa não está mexendo: nesses casos o mesmo movimento é disparado dentro da página.
+const CODIGO_PRESENCA = `(() => {
+  if (document.visibilityState === 'visible') return false;
+  // No elemento raiz e com deslocamento, como um movimento de verdade: quem observa a página pode
+  // olhar o alvo do evento ou descartar movimento sem deslocamento.
+  for (const [x, y, dx, dy] of [[8, 8, 1, 1], [14, 11, 6, 3]]) {
+    document.documentElement.dispatchEvent(new MouseEvent('mousemove', {
+      bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, movementX: dx, movementY: dy
+    }));
+  }
+  return true;
+})()`
+
 function simularPresenca(aba) {
   const wc = aba.wc
   if (wc.isDestroyed()) return
@@ -272,6 +312,7 @@ function simularPresenca(aba) {
     aba.sintetico = Date.now()
     wc.sendInputEvent({ type: 'mouseMove', x: 8, y: 8 })
     wc.sendInputEvent({ type: 'mouseMove', x: 14, y: 11 })
+    wc.executeJavaScript(CODIGO_PRESENCA, false).catch(() => {})
   } catch (erro) {
     console.warn('[sessao] falha ao simular presença:', erro.message)
   }
@@ -303,8 +344,16 @@ function manterTodas() {
     }
     // Limite aumentado em Configurações: a aba volta a ser renovada se a sessão ainda vale.
     aba.presencaEsgotada = false
-    simularPresenca(aba)
-    if (!aba.autoRenova) manterVivo(aba).then(() => avaliar(aba))
+    // Quem acabou de mexer na aba já foi visto pela página: o movimento sintético por cima do
+    // uso real só atrapalharia (fecha um menu aberto, acende uma dica).
+    if (agora - aba.ultimaReal >= USO_RECENTE_MS) simularPresenca(aba)
+    if (aba.autoRenova) continue
+    // A renovação que o servidor recusa marca a aba como expirada na hora, e a faixa aparece: sem
+    // isso a pessoa só descobriria ao enviar um formulário numa sessão que já caiu.
+    renovar(aba).then((resultado) => {
+      if (resultado === 'perdida') aba.expirada = true
+      avaliar(aba)
+    })
   }
 }
 
@@ -331,9 +380,17 @@ function configurar(deps) {
     if (!r) return
     const aba = registrarAba(r.wc)
     atualizarEstado(aba, r.u, dados)
-    if (Date.now() - aba.sintetico > JANELA_SINTETICO_MS) {
+    const real = Date.now() - aba.sintetico > JANELA_SINTETICO_MS
+    if (real) {
       aba.ultimaReal = Date.now()
       aba.presencaEsgotada = false
+    }
+    // O movimento sintético do "manter ativo" não é uso: no PJe 1.x quem renova a sessão é a
+    // requisição ao servidor (renovar), e só o sucesso dela zera o relógio. Contar o movimento
+    // como atividade escondia a faixa de uma sessão que o servidor já tinha encerrado.
+    if (!real && !aba.autoRenova) {
+      avaliar(aba)
+      return
     }
     // Mouse e teclado não chegam ao servidor: o usuário voltou durante o aviso, então a
     // sessão é renovada de fato.
@@ -389,4 +446,9 @@ function fechar() {
   for (const id of [...faixas.keys()]) fecharFaixa(id)
 }
 
-module.exports = { configurar, fechar, manterAtivo, definirManterAtivo, limiteHoras, definirLimiteHoras, LIMITES_HORAS }
+module.exports = {
+  configurar, fechar, manterAtivo, definirManterAtivo, limiteHoras, definirLimiteHoras, LIMITES_HORAS, sessaoPerdida,
+  // Só para os testes.
+  _manterTodas: manterTodas,
+  _aba: (wc) => abas.get(wc.id)
+}

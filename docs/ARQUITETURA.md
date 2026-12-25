@@ -50,7 +50,7 @@ src/renderer/dialogs/             certificado.*, senha.*, sessao.*, busca.* (bar
 |---|---|
 | `src/main/senhas.js`, `senhas-ipc.js`, `src/preload/senhas.js`, `bolha.js` | Cofre de senhas (safeStorage assíncrono), captura do login e bolha "Salvar senha?" |
 | `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos`. Na primeira vez em cada host a pessoa confirma (mesmo com uma conta só; o botão padrão é Cancelar) e o vínculo fica marcado `confirmado`; vínculo sem a marca, de versão anterior, pede a confirmação de novo. "Cancelar" vale 5 minutos. O código entregue é lido depois da resposta |
-| `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
+| `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao`. A renovação devolve `renovada`, `perdida` (401 ou redirecionamento para o login/SSO: a aba é marcada como expirada e a faixa aparece) ou `falhou` (erro de rede ou do servidor, ou redirecionamento cujo destino não é o login ou não pôde ser conferido: nada muda, tenta de novo no próximo ciclo). O destino do redirecionamento é conferido por um segundo pedido `no-cors` à própria página: resposta opaca (outro site, o SSO) ou endereço de login = `perdida`; pedido que falha = `falhou`. A presença simulada só é enviada quando não houve uso real da aba no último minuto (`USO_RECENTE_MS`); como `sendInputEvent` só chega à página visível, em página escondida (aba de fundo, janela minimizada ou coberta) o mesmo movimento é disparado dentro da página (`CODIGO_PRESENCA`). Atividade simulada só conta como renovação no PJe 2 |
 | `src/main/cnj.js` | Número CNJ: converte para a forma canônica e extrai de um texto; casos de teste em `test/` (`node --test`) |
 | `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), lê o polo passivo em `/pje-comum-api/api/processos/id/{id}/partes` (ou no quadro de partes aberto na tela) para o CPF/CNPJ da GRU, abre a GRU JT ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
 | `src/main/marca.js`, `src/renderer/marca.css`, `src/renderer/marca.js` | Marca do app. Padrão: Navegador PJe. Outra marca vem de `marca/marca.json` (nome, appId, cor da faixa, nome no cabeçalho, extensões de fábrica) e ícones em `marca/`, mais um `src/renderer/marca.css` próprio, colocados pelo build dessa marca (fora do repositório). As páginas pje:// recebem `data-marca` e o nome da marca do processo principal (servirPje); a barra e os diálogos recebem `?marca=` e `marca.js` marca a raiz. `marca.css` só troca valores de variáveis, separado por tema |
@@ -177,6 +177,8 @@ Trata `app.on('select-client-certificate', (event, webContents, url, list, callb
 - Recebe `cert-dialog:escolher` com `{ indice: number|null, lembrar: boolean }`.
   `null` ou janela fechada -> `callback()` (sem certificado). Lembrar grava
   `certificado.lembrar[host] = fingerprint`.
+- `sitesLembrados()` e `esquecer(host)` servem a seção "Certificado digital" de Configurações
+  (canal `pje:config-esquecer-certificado`): esquecido o site, o próximo login volta a perguntar.
 - Token A3: o Chromium usa o repositório de certificados do Windows (CAPI/CNG); o PIN é
   pedido pelo middleware do token, nada a fazer aqui.
 
@@ -184,7 +186,7 @@ Trata `app.on('select-client-certificate', (event, webContents, url, list, callb
 ```js
 module.exports = { configurar(session), lista(), acao(id, acao, janela), on('atualizar', cb),
   opcoes(), definirAcao(v), definirAbrirAoConcluir(v), escolherPasta(), usarPastaPadrao(),
-  salvarPdf(webContents, janela) }
+  salvarPdf(webContents, janela), emAndamento() }
 ```
 - `salvarPdf` (Ctrl+S, menu "Salvar como PDF…"): `showSaveDialog` e `webContents.printToPDF` +
   `fs.promises.writeFile`, registrado na lista de downloads. Se a aba mostra o visualizador de PDF,
@@ -198,14 +200,26 @@ module.exports = { configurar(session), lista(), acao(id, acao, janela), on('atu
 - `downloadsAbrirAoConcluir` (padrão desligado) e o botão Abrir só valem para extensões de
   documento, planilha, imagem, mídia e arquivo compactado (`EXTENSOES_ABRIVEIS`).
 - Item:
-  `{id, nome, caminho, url, recebidos, total, estado: 'progresso'|'concluido'|'cancelado'|'interrompido', pausado, inicio, fim}`.
-- `acao(id, 'abrir'|'mostrar'|'cancelar'|'pausar'|'retomar'|'remover', janela)` (`shell.openPath`,
-  `shell.showItemInFolder`). `abrir` de um tipo fora de `EXTENSOES_ABRIVEIS` (programa,
+  `{id, nome, caminho, url, recebidos, total, estado: 'progresso'|'concluido'|'cancelado'|'interrompido', pausado, inicio, fim, repetivel, semRepeticao}`.
+- `acao(id, 'abrir'|'mostrar'|'cancelar'|'pausar'|'retomar'|'repetir'|'remover', janela)` (`shell.openPath`,
+  `shell.showItemInFolder`). `repetir` ("Tentar de novo") continua de onde parou quando o item
+  ainda permite (`canResume`); se não der, ou se continuar falhar, apaga o pedaço e baixa do zero
+  pela sessão (`downloadURL`). A nova tentativa que devolve uma página HTML onde antes vinha um
+  arquivo (sessão expirada, link de uso único) é recusada e o item fica marcado para baixar de
+  novo pela página do site (o PDF de "Salvar como PDF" já nasce assim: não há o que baixar de
+  novo). Se o pedido de nova tentativa não vira download em 30 s, o item volta para a lista como
+  falho. O pedaço de uma tentativa falha só é apagado quando foi o navegador que criou o arquivo
+  (`novo`), e a marca sai quando o download termina, bem ou mal, para nunca apagar depois um
+  arquivo bom de mesmo nome. `abrir` de um tipo fora de `EXTENSOES_ABRIVEIS` (programa,
   instalador, script) passa por uma caixa do sistema cujo padrão é "Mostrar na pasta": um site
   consegue baixar um arquivo sem perguntar, e a lista de downloads não pode executá-lo com um
   clique.
 - Emite `atualizar` (throttle 250 ms) com a lista completa. Mantém os últimos 100 itens em memória
-  e persiste os concluídos no `store` (`downloads`).
+  e persiste no `store` (`downloads`) os concluídos e os que falharam; o que estava em andamento
+  quando o app fechou volta como "Falhou", com "Tentar de novo".
+- `emAndamento()` dá a quantidade de downloads em curso: a janela a usa para perguntar antes de
+  fechar a última janela ou encerrar o app ("Continuar baixando" é o padrão, e ao encerrar com
+  várias janelas a desistência vale para todas: as outras também ficam abertas).
 
 ### `src/main/pjeoffice.js`
 ```js
@@ -283,6 +297,22 @@ Sessão e fechamento:
   uma vez e liga `JanelaPJe.encerrando`; como fechar as abas interrompe o `app.quit()`, o
   `closed` de cada janela o retoma. Desistir (Cancelar ou "Ficar na página") chama
   `desistirDeEncerrar`: desliga `encerrando` e abre de novo as janelas que já tinham fechado.
+- Com download em andamento, fechar a última janela ou encerrar o app pergunta antes (uma vez
+  por tentativa de fechar; a resposta vale para as demais janelas do mesmo encerramento).
+- `JanelaPJe.continuaSemJanelas` (padrão: `() => false`) diz se o app segue aberto depois de
+  fechada a última janela; uma marca que mantém serviço em segundo plano pode trocá-la.
+
+Barra de endereço: `processoDigitado(texto)` reconhece um número de processo CNJ (regra de
+`cnj.js`, com dígito verificador): o texto inteiro ou, se não tiver cara de endereço (`/ ? # = &`),
+o primeiro número achado nele ("Processo nº ..."). Da Justiça do Trabalho (J = 5, TR de 1 a 24) abre
+`https://pje.trt{N}.jus.br/consultaprocessual/detalhe-processo/{número com máscara}`; de outro ramo,
+`navegar` mostra uma caixa dizendo de qual Justiça é o número e não navega. Nunca vai ao buscador.
+
+Faixa de abas: `#abas` rola na horizontal sem barra (roda do mouse, e a aba escolhida é trazida
+à vista). Quando sobra aba fora da faixa, aparece o botão `#btn-lista-abas`, que abre um menu
+nativo com todas as abas (`abrirListaAbas`). Aba estreita esconde o título com
+`visibility: hidden`, e não `display: none`, para a largura pedida pela aba continuar a mesma:
+assim as abas voltam a alargar quando as outras são fechadas.
 
 ### `src/main/ipc-internal.js`
 ```js
@@ -301,12 +331,13 @@ Do renderer para o main (`ipcRenderer.invoke` / `send`), canais prefixados `chro
 | `selecionarAba(id)`               | `chrome:selecionar-aba`    | `{id}` |
 | `moverAba(id, indice)`            | `chrome:mover-aba`         | `{id, indice}` |
 | `alternarGrupo(key)`              | `chrome:alternar-grupo`    | `{key}` |
-| `navegar(texto)`                  | `chrome:navegar`           | `{texto}` (URL, host ou busca -> se não for URL, busca no Google) |
+| `navegar(texto)`                  | `chrome:navegar`           | `{texto}` (URL, host, número de processo ou busca -> se não for nenhum dos primeiros, busca no Google) |
 | `voltar()` `avancar()` `recarregar()` `parar()` `inicio()` | `chrome:voltar` ... `chrome:inicio` | — |
 | `abrirGuia(tipo)`                 | `chrome:guia`              | `{tipo: 'deposito' | 'custas'}` |
 | `alternarFavorito()`              | `chrome:alternar-favorito` | — (tribunal da aba ativa) |
 | `abrirDownloads()`                | `chrome:abrir-downloads`   | — |
 | `abrirMenu(x, y)`                 | `chrome:menu`              | `{x, y}` (menu nativo: nova janela, zoom, imprimir, devtools, sobre) |
+| `listarAbas(x, y)`                | `chrome:lista-abas`        | `{x, y}` (menu nativo com todas as abas da janela) |
 | `pronto()`                        | `chrome:pronto`            | — (UI carregada; main responde com estado) |
 
 Do main para o renderer (`webContents.send`):
@@ -323,7 +354,9 @@ Do main para o renderer (`webContents.send`):
   }
   ```
   Enviado sempre que algo muda (debounce 16 ms).
-- `chrome:downloads` -> `{ ativos: number, progresso: 0..1 | null }`
+- `chrome:downloads` -> `{ ativos: number, progresso: 0..1 | null, ultimo: {id, nome, estado, fim} | null }`
+  (`ultimo` é o download que acabou de terminar ou falhar; a barra mostra o aviso por alguns
+  segundos e marca o botão de downloads quando houve falha)
 - `chrome:focar-endereco` -> — (Ctrl+L / nova aba)
 
 O preload expõe também `onEstado(cb)`, `onDownloads(cb)`, `onFocarEndereco(cb)` e chama
@@ -364,6 +397,7 @@ Eventos são enviados pelo main a todas as webContents cuja URL começa com `pje
 | `definirConfig(chave, valor)` | `pje:config-definir` | o mesmo objeto, já atualizado; recusa chave fora da lista, valor não booleano e ação fora da lista |
 | `escolherPastaDownloads()` | `pje:config-pasta-downloads` | abre a janela de escolher pasta no processo principal; devolve o objeto de `config()` |
 | `pastaDownloadsPadrao()` | `pje:config-pasta-downloads-padrao` | volta para `Downloads/PJe`; devolve o objeto de `config()` |
+| `esquecerCertificado(host)` | `pje:config-esquecer-certificado` | apaga o certificado lembrado para o site; devolve o objeto de `config()`, que traz `certificadosLembrados: [host]` |
 
 ## Contrato IPC: diálogo de certificado (`src/preload/dialog.js` -> `window.certDialog`)
 

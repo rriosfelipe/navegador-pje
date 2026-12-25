@@ -91,6 +91,39 @@
     if (pastaTexto) pastaTexto.textContent = config.downloadsPasta || '—';
     if (pastaAlterar) pastaAlterar.disabled = false;
     if (pastaPadrao) pastaPadrao.hidden = config.downloadsPastaPadrao !== false;
+    mostrarCertificados(Array.isArray(config.certificadosLembrados) ? config.certificadosLembrados : []);
+  }
+
+  // Sites em que a pessoa marcou "lembrar" ao escolher o certificado, cada um com "Esquecer".
+  function mostrarCertificados(sites) {
+    const lista = document.getElementById('certificados-lembrados');
+    const vazio = document.getElementById('certificados-vazio');
+    if (!lista || !vazio) return;
+    lista.replaceChildren(...sites.map((site) => {
+      const li = document.createElement('li');
+      const nome = document.createElement('span');
+      nome.className = 'pasta-caminho';
+      nome.textContent = site;
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'botao neutro';
+      botao.textContent = 'Esquecer';
+      botao.setAttribute('aria-label', `Esquecer o certificado lembrado em ${site}`);
+      botao.addEventListener('click', async () => {
+        botao.disabled = true;
+        try {
+          mostrar(await api.esquecerCertificado(site));
+          avisar(`Na próxima vez, ${site} volta a perguntar qual certificado usar.`);
+        } catch {
+          botao.disabled = false;
+          avisar('Não foi possível esquecer o certificado.');
+        }
+      });
+      li.append(nome, botao);
+      return li;
+    }));
+    lista.hidden = !sites.length;
+    vazio.hidden = !!sites.length;
   }
 
   function aviso(chave) {

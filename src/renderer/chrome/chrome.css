@@ -128,10 +128,16 @@ button {
   height: 100%;
   min-width: 0;
   flex: 0 1 auto;
-  overflow: hidden;
-  padding: 4px 8px 0;
-  margin: 0 -8px;
+  /* Com abas demais para a largura, a faixa rola (roda do mouse) em vez de esconder as últimas. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  /* A folga lateral é a do pé curvo da aba selecionada: menor que ele, a última aba selecionada
+     passaria da borda e a faixa "sobraria" sem ter aba escondida. */
+  padding: 4px var(--raio-aba) 0;
+  margin: 0 calc(-1 * var(--raio-aba));
 }
+#abas::-webkit-scrollbar { display: none; }
 
 .faixa-vazia { flex: 1 1 0; height: 100%; }
 
@@ -300,7 +306,12 @@ button {
 
 /* Abas estreitas: só o ícone (e o fechar na ativa) */
 .aba.estreita { padding: 0; justify-content: center; gap: 0; }
-.aba.estreita .titulo { display: none; }
+/* O título some da vista mas continua contando na largura que a aba pede: com display none a aba
+   estreita passaria a pedir só o ícone e nunca mais alargaria depois de fechadas as outras. */
+.aba.estreita .titulo { visibility: hidden; flex: 0 1 auto; }
+/* Com o título ainda ocupando lugar, o ícone (e o fechar da aba ativa) é centrado por posição. */
+.aba.estreita .icone,
+.aba.estreita.selecionada .fechar { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .aba.estreita:not(.selecionada) .fechar { display: none; }
 .aba.estreita.selecionada .icone { display: none; }
 
@@ -385,6 +396,7 @@ button {
 .btn-nova-aba:hover { background: rgba(255, 255, 255, 0.13); color: #fff; }
 .btn-nova-aba:active { background: rgba(255, 255, 255, 0.22); transform: scale(0.94); }
 .btn-nova-aba:focus-visible { outline: 2px solid #fff; outline-offset: 0; }
+.btn-lista-abas[hidden] { display: none; }
 
 /* ---------- Barra de ferramentas ---------- */
 
@@ -558,6 +570,29 @@ button {
 }
 
 /* ---------- Downloads ---------- */
+
+/* Aviso curto de download concluído ou que falhou, ao lado do botão. */
+.aviso-download {
+  -webkit-app-region: no-drag;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  height: 26px;
+  padding: 0 10px;
+  margin-right: 2px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--seguro);
+  background: color-mix(in srgb, var(--seguro) 13%, transparent);
+}
+.aviso-download[hidden] { display: none; }
+.aviso-download.falhou { color: var(--inseguro); background: color-mix(in srgb, var(--inseguro) 14%, transparent); }
+.aviso-download:hover { filter: brightness(0.94); }
+.btn-downloads.falhou { color: var(--inseguro); }
 
 .btn-downloads .anel {
   position: absolute;

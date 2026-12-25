@@ -231,6 +231,12 @@ body {
   font-size: 12.5px; color: var(--texto-2); word-break: break-all;
 }
 .pasta-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.lista-certificados { list-style: none; margin: 0; padding: 0; }
+.lista-certificados li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 0; }
+.lista-certificados li + li { border-top: 1px solid var(--borda); }
+.lista-certificados .pasta-caminho { margin-top: 0; }
+.lista-certificados[hidden] { display: none; }
+.descricao.sem-recuo { margin: 0; }
 .botao {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 32px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 650;

@@ -98,11 +98,28 @@ function abrirDialogo(webContents, url, host, certificados) {
   })
 }
 
+let guardado = null // store, depois de configurar()
+
+const lembrados = () => (guardado && guardado.get('certificado', {})?.lembrar) || {}
+
+// Sites com certificado lembrado, em ordem alfabética (página de Configurações).
+const sitesLembrados = () => Object.keys(lembrados()).sort()
+
+// Esquece o certificado lembrado de um site. Vale na próxima vez que o site pedir o certificado:
+// uma conexão já aberta com ele continua com o certificado em uso até o navegador reabrir.
+function esquecer(host) {
+  if (!guardado) return
+  const atual = guardado.get('certificado', {}) || {}
+  const lembrar = { ...(atual.lembrar || {}) }
+  if (!Object.prototype.hasOwnProperty.call(lembrar, host)) return
+  delete lembrar[host]
+  guardado.set('certificado', { ...atual, lembrar })
+}
+
 function configurar(app, store) {
+  guardado = store
   // Pedidos simultâneos do mesmo host (várias abas/frames) compartilham um único diálogo.
   const pendentes = new Map()
-
-  const lembrados = () => store.get('certificado', {})?.lembrar || {}
 
   const lembrar = (host, fingerprint) => {
     const atual = store.get('certificado', {}) || {}
@@ -154,4 +171,4 @@ function configurar(app, store) {
   })
 }
 
-module.exports = { configurar }
+module.exports = { configurar, sitesLembrados, esquecer }
