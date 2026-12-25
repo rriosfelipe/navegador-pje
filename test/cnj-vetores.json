@@ -1,0 +1,199 @@
+{
+  "contrato": "cnj",
+  "versao": "1.0",
+  "descricao": "Vetores da regra unica de numero CNJ (cnj.md). Numeros sinteticos. converter: entrada -> forma canonica ou null. extrair: texto -> lista de CNJ canonicos validos, sem repeticao, na ordem do texto.",
+  "converter": [
+    {
+      "entrada": "0000123-45.2026.5.15.0001",
+      "saida": "0000123-45.2026.5.15.0001",
+      "nota": "canonico"
+    },
+    {
+      "entrada": "4567890-16.2023.8.26.0100",
+      "saida": "4567890-16.2023.8.26.0100",
+      "nota": "canonico, Justica Estadual"
+    },
+    {
+      "entrada": "0001000-73.2024.5.00.0000",
+      "saida": "0001000-73.2024.5.00.0000",
+      "nota": "TST (TR 00, OOOO 0000)"
+    },
+    {
+      "entrada": "0098765-56.2026.5.15.0000",
+      "saida": "0098765-56.2026.5.15.0000",
+      "nota": "originario do tribunal (OOOO 0000)"
+    },
+    {
+      "entrada": "00001234520265150001",
+      "saida": "0000123-45.2026.5.15.0001",
+      "nota": "20 digitos sem pontuacao (DJEN, CronosLegis)"
+    },
+    {
+      "entrada": "4321-65.2025.5.03.0011",
+      "saida": "0004321-65.2025.5.03.0011",
+      "nota": "sequencial sem os zeros a esquerda (TST)"
+    },
+    {
+      "entrada": "1-95.2020.4.03.6100",
+      "saida": "0000001-95.2020.4.03.6100",
+      "nota": "sequencial de um digito"
+    },
+    {
+      "entrada": "  0000123-45.2026.5.15.0001 ",
+      "saida": "0000123-45.2026.5.15.0001",
+      "nota": "espacos nas pontas"
+    },
+    {
+      "entrada": "0000123-46.2026.5.15.0001",
+      "saida": null,
+      "nota": "digito verificador errado"
+    },
+    {
+      "entrada": "00001234620265150001",
+      "saida": null,
+      "nota": "digito errado, sem pontuacao"
+    },
+    {
+      "entrada": "0000001-49.2026.0.15.0001",
+      "saida": null,
+      "nota": "segmento J = 0 (Res. CNJ 65/2008 vai de 1 a 9)"
+    },
+    {
+      "entrada": "0000123452026515000",
+      "saida": null,
+      "nota": "19 digitos"
+    },
+    {
+      "entrada": "000012345202651500010",
+      "saida": null,
+      "nota": "21 digitos"
+    },
+    {
+      "entrada": "00000123-45.2026.5.15.0001",
+      "saida": null,
+      "nota": "sequencial com 8 digitos"
+    },
+    {
+      "entrada": "0000123-45.2026.5.150001",
+      "saida": null,
+      "nota": "pontuacao parcial"
+    },
+    {
+      "entrada": "0000123 45 2026 5 15 0001",
+      "saida": null,
+      "nota": "espacos no lugar da pontuacao"
+    },
+    {
+      "entrada": "0000123–45.2026.5.15.0001",
+      "saida": null,
+      "nota": "travessao no lugar do hifen"
+    },
+    {
+      "entrada": "0000１23-45.2026.5.１5.000１",
+      "saida": null,
+      "nota": "digito Unicode (largura total): so 0-9 ASCII"
+    },
+    {
+      "entrada": "ATOrd 0000123-45.2026.5.15.0001",
+      "saida": null,
+      "nota": "texto em volta: e caso de extrair, nao de converter"
+    },
+    {
+      "entrada": "",
+      "saida": null,
+      "nota": "vazio"
+    },
+    {
+      "entrada": null,
+      "saida": null,
+      "nota": "nulo"
+    }
+  ],
+  "extrair": [
+    {
+      "texto": "Processo 0000123-45.2026.5.15.0001. Intime-se.",
+      "cnjs": [
+        "0000123-45.2026.5.15.0001"
+      ],
+      "nota": "frase com ponto final"
+    },
+    {
+      "texto": "ATOrd_0000123-45.2026.5.15.0001_peticao.pdf",
+      "cnjs": [
+        "0000123-45.2026.5.15.0001"
+      ],
+      "nota": "nome de arquivo do PJe"
+    },
+    {
+      "texto": "RR-4321-65.2025.5.03.0011 - Relator",
+      "cnjs": [
+        "0004321-65.2025.5.03.0011"
+      ],
+      "nota": "classe colada, sequencial sem zeros (TST)"
+    },
+    {
+      "texto": "Processo n. 45678901620238260100 - Digital",
+      "cnjs": [
+        "4567890-16.2023.8.26.0100"
+      ],
+      "nota": "20 digitos no texto"
+    },
+    {
+      "texto": "0000123-45.2026.5.15.0001 e 4567890-16.2023.8.26.0100",
+      "cnjs": [
+        "0000123-45.2026.5.15.0001",
+        "4567890-16.2023.8.26.0100"
+      ],
+      "nota": "dois numeros, na ordem do texto"
+    },
+    {
+      "texto": "0000123-45.2026.5.15.0001 ... 00001234520265150001 ... 0000123-45.2026.5.15.0001",
+      "cnjs": [
+        "0000123-45.2026.5.15.0001"
+      ],
+      "nota": "repetido em formas diferentes conta uma vez"
+    },
+    {
+      "texto": "Processo 0000123-46.2026.5.15.0001 (erro de OCR)",
+      "cnjs": [],
+      "nota": "digito errado fica de fora"
+    },
+    {
+      "texto": "0000123-46.2026.5.15.0001 / 0000123-45.2026.5.15.0001",
+      "cnjs": [
+        "0000123-45.2026.5.15.0001"
+      ],
+      "nota": "o errado fica de fora, o certo entra"
+    },
+    {
+      "texto": "0000123-45.2026.5.15.00011",
+      "cnjs": [],
+      "nota": "seguido de outro digito"
+    },
+    {
+      "texto": "90000123-45.2026.5.15.0001",
+      "cnjs": [],
+      "nota": "precedido de outro digito (sequencial de 8)"
+    },
+    {
+      "texto": "codigo 0000123452026515000112345",
+      "cnjs": [],
+      "nota": "sequencia de 25 digitos"
+    },
+    {
+      "texto": "CNPJ 12.345.678/0001-95, CPF 123.456.789-09, data 14/11/2026",
+      "cnjs": [],
+      "nota": "outros numeros nao sao CNJ"
+    },
+    {
+      "texto": "0000123–45.2026.5.15.0001",
+      "cnjs": [],
+      "nota": "travessao no lugar do hifen"
+    },
+    {
+      "texto": "",
+      "cnjs": [],
+      "nota": "vazio"
+    }
+  ]
+}
