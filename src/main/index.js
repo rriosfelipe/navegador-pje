@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { app, protocol, session, Menu, dialog } = require('electron');
+const { app, protocol, session, Menu, dialog, BrowserWindow } = require('electron');
 const { ElectronChromeExtensions } = require('electron-chrome-extensions');
 const { buildChromeContextMenu } = require('electron-chrome-context-menu');
 
@@ -103,7 +103,9 @@ function iniciar() {
 
   app.on('before-quit', () => {
     try {
-      if (typeof store.flushSync === 'function') store.flushSync();
+      JanelaPJe.aoEncerrar();
+      // Arquivo ocupado na saída: insiste por alguns segundos, para a última mudança não se perder.
+      for (let i = 0; i < 6 && !store.flushSync(); i++);
     } catch (erro) {
       console.error('[app] falha ao gravar preferências:', erro);
     }
@@ -224,7 +226,9 @@ function iniciar() {
         headers: {
           'Content-Type': tipo,
           'Cache-Control': 'no-cache',
-          'X-Content-Type-Options': 'nosniff'
+          'X-Content-Type-Options': 'nosniff',
+          // Nenhum site embute uma página interna num iframe.
+          ...(tipo.startsWith('text/html') ? { 'Content-Security-Policy': "frame-ancestors 'none'", 'X-Frame-Options': 'DENY' } : {})
         }
       });
     } catch (erro) {
@@ -437,6 +441,42 @@ function iniciar() {
     }
   }
 
+  // Preferências que não abriram ou não gravam: a pessoa precisa saber antes de mudar senhas e
+  // configurações achando que ficaram guardadas.
+  function avisarProblemaDoStore() {
+    let avisado = false;
+    const avisar = (texto) => {
+      if (!texto || avisado) return;
+      avisado = true;
+      const janela = JanelaPJe.focada();
+      const opcoes = {
+        type: 'warning',
+        title: marca.nome,
+        message: 'Problema com as preferências do navegador',
+        detail: `${texto}\n\nFeche o navegador e abra de novo. Se o aviso voltar, veja se um antivírus ou programa de backup está segurando a pasta de dados do navegador.`,
+        buttons: ['OK'],
+        noLink: true
+      };
+      (janela ? dialog.showMessageBox(janela.window, opcoes) : dialog.showMessageBox(opcoes)).catch(() => {});
+    };
+    store.on('problema', avisar);
+    avisar(store.problema());
+    // Dados vindos de uma cópia de segurança: a pessoa precisa saber que algo recente pode faltar.
+    const recuperado = !avisado && store.recuperado();
+    if (recuperado) {
+      const janela = JanelaPJe.focada();
+      const opcoes = {
+        type: 'warning',
+        title: marca.nome,
+        message: 'As preferências foram recuperadas de uma cópia de segurança',
+        detail: `${recuperado}\n\nConfira as senhas salvas e os favoritos. O arquivo danificado, se havia, ficou guardado na pasta de dados do navegador com o final ".corrompido".`,
+        buttons: ['OK'],
+        noLink: true
+      };
+      (janela ? dialog.showMessageBox(janela.window, opcoes) : dialog.showMessageBox(opcoes)).catch(() => {});
+    }
+  }
+
   // Reabre as janelas e abas da última sessão; a página inicial vem sempre primeiro, e uma URL
   // passada na linha de comando entra como aba extra.
   function abrirJanelasIniciais(urlExtra) {
@@ -472,7 +512,9 @@ function iniciar() {
       // Só domínios do Judiciário: o código não é entregue a qualquer site.
       const testeLocal = process.env.PJE_OTP_TESTE === '1' && /^localhost(:\d+)?$/.test(host);
       if (!/(^|\.)jus\.br$/i.test(host) && !testeLocal) return null;
-      if (emAndamento.has(wc.id)) return emAndamento.get(wc.id);
+      // Uma leitura por aba e por site: a que foi pedida num site não serve a outro.
+      const chave = `${wc.id}|${host.toLowerCase()}`;
+      if (emAndamento.has(chave)) return emAndamento.get(chave);
 
       const janela = JanelaPJe.deWebContents(wc);
       const tarefa = otp
@@ -495,8 +537,8 @@ function iniciar() {
           console.warn('[otp] falha ao obter o código:', erro.message);
           return null;
         })
-        .finally(() => emAndamento.delete(wc.id));
-      emAndamento.set(wc.id, tarefa);
+        .finally(() => emAndamento.delete(chave));
+      emAndamento.set(chave, tarefa);
       return tarefa;
     });
   }
@@ -579,6 +621,59 @@ function iniciar() {
     });
   }
 
+  // ---- páginas internas só por dentro -----------------------------------------------------------
+
+  const ehInterna = (url) => /^pje:/i.test(String(url || ''));
+
+  // Quem começou a navegação: o frame que a pediu. Se o evento não disser (o frame já saiu da
+  // página), a origem é desconhecida, e quem não se sabe quem é não abre página interna. A barra
+  // e os menus não passam por aqui: navegam pelo processo principal.
+  function origemDaNavegacao(evento) {
+    try {
+      const frame = evento.initiator;
+      if (frame && !frame.isDestroyed() && frame.url) return frame.url;
+    } catch {
+      /* frame já descartado */
+    }
+    return '';
+  }
+
+  // Uma página da web não leva ninguém a uma página interna (pje://downloads/, pje://senhas/):
+  // nem por link, redirecionamento, window.open ou iframe. Só a barra do navegador, os menus e
+  // as próprias páginas internas abrem página interna.
+  function recusarInterna(destino, origem) {
+    if (!ehInterna(destino) || ehInterna(origem)) return false;
+    console.warn(`[pje://] recusada a abertura de ${destino} a partir de ${origem || '(sem origem)'}`);
+    return true;
+  }
+
+  // A página avisa que há algo não salvo (beforeunload). Sem tratar o evento, o Electron mantém a
+  // página aberta sem dizer nada: a aba não fecha, a página não recarrega e o app não encerra.
+  function aoImpedirSaida(evento, wc) {
+    const janela = JanelaPJe.deWebContents(wc);
+    const win = (janela && janela.window) || BrowserWindow.fromWebContents(wc);
+    if (janela && JanelaPJe.abaDeWebContents(wc)) janela.selecionar(wc.id);
+    const opcoes = {
+      type: 'question',
+      title: marca.nome,
+      message: 'Sair desta página?',
+      detail: 'A página avisou que há alterações que podem não ter sido salvas.',
+      buttons: ['Sair da página', 'Ficar na página'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true
+    };
+    if (janela) janela.tabs.pausarPrazo(wc.id);
+    const sair = (win && !win.isDestroyed() ? dialog.showMessageBoxSync(win, opcoes) : dialog.showMessageBoxSync(opcoes)) === 0;
+    if (sair) {
+      evento.preventDefault();
+      if (janela) janela.tabs.retomarPrazo(wc.id);
+      return;
+    }
+    JanelaPJe.desistirDeEncerrar();
+    if (janela) janela.tabs.manter(wc.id);
+  }
+
   function aoCriarWebContents(_evento, wc) {
     impressao.observar(wc);
     require('./dicas').observar(wc);
@@ -589,9 +684,19 @@ function iniciar() {
       dispararComando(comando);
     });
 
+    wc.on('will-frame-navigate', (evento) => {
+      if (recusarInterna(evento.url, origemDaNavegacao(evento))) evento.preventDefault();
+    });
+    // Redirecionamento de um servidor para pje:// nunca é legítimo.
+    wc.on('will-redirect', (evento) => {
+      if (recusarInterna(evento.url, '')) evento.preventDefault();
+    });
+    wc.on('will-prevent-unload', (evento) => aoImpedirSaida(evento, wc));
+
     wc.setWindowOpenHandler((detalhes) => {
       const { url, disposition, features } = detalhes;
       if (disposition === 'save-to-disk') return { action: 'deny' };
+      if (recusarInterna(url, wc.getURL())) return { action: 'deny' };
 
       // window.open com tamanho/posição: janela popup real, para preservar window.opener.
       if (disposition === 'new-window' && features) {
@@ -629,6 +734,8 @@ function iniciar() {
         labels: ROTULOS_MENU,
         extensionMenuItems: itensExtensao,
         openLink: (url, disposicao) => {
+          // Link de uma página da web só abre endereço da web (nada de file: nem de pje://).
+          if (!/^https?:/i.test(String(url || '')) && !(ehInterna(url) && ehInterna(wc.getURL()))) return;
           if (disposicao === 'new-window') {
             new JanelaPJe({ url });
             return;
@@ -708,6 +815,7 @@ function iniciar() {
     limparWebSigner(sessao);
 
     abrirJanelasIniciais(urlDoArgv(process.argv));
+    avisarProblemaDoStore();
     resolverPronto();
   }).catch((erro) => {
     console.error('[app] falha na inicialização:', erro);

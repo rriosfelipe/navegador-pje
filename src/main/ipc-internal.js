@@ -15,9 +15,12 @@ function semAcento(texto) {
     .trim();
 }
 
+// Só o frame principal de uma página pje://. Um site que embutisse uma página interna num
+// iframe teria, dentro dele, os mesmos canais (abrir download, senhas, configurações).
 function remetenteInterno(evento) {
-  const url = (evento.senderFrame && evento.senderFrame.url) || '';
-  return url.startsWith('pje://');
+  const frame = evento.senderFrame;
+  if (!frame || frame !== evento.sender.mainFrame) return false;
+  return String(frame.url || '').startsWith('pje://');
 }
 
 // Envia um evento a todas as webContents que exibem páginas pje://.
@@ -102,7 +105,7 @@ function configurar({ store, tribunais, downloads, pjeoffice, abrirUrl }) {
   });
 
   tratar('pje:downloads', () => downloads.lista());
-  tratar('pje:acao-download', (_e, id, acao) => downloads.acao(id, String(acao || '')));
+  tratar('pje:acao-download', (e, id, acao) => downloads.acao(id, String(acao || ''), downloads.janelaPara(e.sender)));
 
   tratar('pje:status-pjeoffice', async () => {
     try {

@@ -40,9 +40,17 @@ para gerar os códigos de verificação em duas etapas (TOTP) usados no login do
   automático não se repete por 2 minutos na mesma aba.
 - Código de verificação em duas etapas preenchido a partir do Authenticator, só em sites
   `.jus.br`, em telas de login/SSO ou em campos `autocomplete="one-time-code"`, com a conta
-  escolhida por site e envio automático (opcional, ligado por padrão).
+  escolhida por site e envio automático (opcional, ligado por padrão). Na primeira vez em cada
+  site o navegador pergunta antes de preencher.
 - Só páginas `https` de `.jus.br` (e as internas) alcançam o PJe Office e o Shodõ; requisições
-  de outros sites a `localhost`/`127.0.0.1` são bloqueadas.
+  de outros sites à própria máquina (`localhost`, `127.x.x.x`, os endereços da rede local dela,
+  ou um domínio apontado para ela) são bloqueadas.
+- As abas abertas são gravadas durante o uso: depois de um travamento ou queda de energia, o
+  navegador volta com o que estava aberto. Página com texto não salvo avisa antes de fechar.
+- As preferências (favoritos, senhas salvas, configurações) têm cópias de segurança diárias na
+  pasta de dados; se o arquivo se corromper, o navegador recupera da cópia e avisa.
+- Arquivo baixado que pode executar programas (instalador, script) não abre com um clique na
+  lista de downloads: o navegador pergunta antes e, por padrão, só mostra o arquivo na pasta.
 - Sessão do PJe mantida ativa: a cada 5 minutos o navegador renova, por dentro da própria
   página, a sessão de cada aba autenticada do PJe 1.x e simula presença do usuário em todas
   as abas do PJe, inclusive o PJe 2, que encerra por inatividade no front-end (ligado por

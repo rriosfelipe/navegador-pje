@@ -6,6 +6,8 @@ const { EventEmitter } = require('events');
 const { WebContentsView } = require('electron');
 
 const TOOLBAR_HEIGHT = 80;
+// Página que não responde ao pedido de fechar (travada) é fechada à força depois deste prazo.
+const PRAZO_FECHAR_MS = 3000;
 
 // Cores dos grupos (tons dos grupos do Chrome, sem vermelho nem rosa). A mesma paleta está em
 // src/renderer/home/home.js e src/renderer/senhas/senhas.js.
@@ -307,10 +309,66 @@ class Tabs extends EventEmitter {
     this.emit('tab-selected', tab);
   }
 
+  // Fecha a aba a pedido da pessoa (X, Ctrl+W, fechar a janela). A página tem a chance de avisar
+  // que há algo não salvo; se a pessoa escolher ficar, a aba continua. Promessa: true se fechou.
+  fechar(id) {
+    const tab = this.get(id);
+    if (!tab || tab.removida) return Promise.resolve(true);
+    if (tab._fechando) return tab._fechando.promessa;
+    const wc = tab.webContents;
+    if (wc.isDestroyed()) {
+      this.remove(id);
+      return Promise.resolve(true);
+    }
+    let resolver;
+    const pedido = { promessa: new Promise((r) => (resolver = r)) };
+    pedido.fim = (fechou) => {
+      if (tab._fechando !== pedido) return;
+      clearTimeout(pedido.timer);
+      tab._fechando = null;
+      resolver(fechou);
+    };
+    pedido.timer = setTimeout(() => this.remove(id), PRAZO_FECHAR_MS);
+    tab._fechando = pedido;
+    try {
+      // Fechada, a webContents emite 'destroyed', que chama remove().
+      wc.close({ waitForBeforeUnload: true });
+    } catch {
+      this.remove(id);
+    }
+    return pedido.promessa;
+  }
+
+  // Enquanto a pessoa responde ao aviso da página, o prazo do fechamento forçado não corre.
+  pausarPrazo(id) {
+    const tab = this.get(id);
+    if (tab && tab._fechando) clearTimeout(tab._fechando.timer);
+  }
+
+  retomarPrazo(id) {
+    const tab = this.get(id);
+    if (!tab || !tab._fechando) return;
+    clearTimeout(tab._fechando.timer);
+    tab._fechando.timer = setTimeout(() => this.remove(id), PRAZO_FECHAR_MS);
+  }
+
+  // A pessoa escolheu ficar na página: o pedido de fechar deixa de valer.
+  manter(id) {
+    const tab = this.get(id);
+    if (tab && tab._fechando) tab._fechando.fim(false);
+  }
+
+  // Fecha todas as abas, cada uma com o seu aviso. true se nenhuma ficou aberta.
+  async fecharTodas() {
+    const resultados = await Promise.all(this.lista.map((tab) => this.fechar(tab.id)));
+    return resultados.every(Boolean);
+  }
+
   remove(id) {
     const tab = this.get(id);
     if (!tab || tab.removida) return;
     tab.removida = true;
+    if (tab._fechando) tab._fechando.fim(true);
     const eraSelecionada = this.selecionada === tab;
     let proxima = null;
     if (eraSelecionada) {
@@ -337,6 +395,7 @@ class Tabs extends EventEmitter {
   destruir() {
     for (const tab of [...this.lista]) {
       tab.removida = true;
+      if (tab._fechando) tab._fechando.fim(true);
       this.emit('tab-destroyed', tab);
       const wc = tab.webContents;
       if (!wc.isDestroyed()) wc.close();

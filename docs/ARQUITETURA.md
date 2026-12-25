@@ -49,7 +49,7 @@ src/renderer/dialogs/             certificado.*, senha.*, sessao.*, busca.* (bar
 | Módulo | Função |
 |---|---|
 | `src/main/senhas.js`, `senhas-ipc.js`, `src/preload/senhas.js`, `bolha.js` | Cofre de senhas (safeStorage assíncrono), captura do login e bolha "Salvar senha?" |
-| `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos` |
+| `src/main/otp.js`, `src/preload/otp.js` | Código do Authenticator lido do popup da extensão; vínculo conta↔host em `otpVinculos`. Na primeira vez em cada host a pessoa confirma (mesmo com uma conta só; o botão padrão é Cancelar) e o vínculo fica marcado `confirmado`; vínculo sem a marca, de versão anterior, pede a confirmação de novo. "Cancelar" vale 5 minutos. O código entregue é lido depois da resposta |
 | `src/main/sessao.js`, `src/preload/sessao.js`, `faixa-sessao.js` | Aviso de expiração por inatividade; renova via `seam/resource/rest/api/sincronia/sessao` |
 | `src/main/cnj.js` | Número CNJ: converte para a forma canônica e extrai de um texto; casos de teste em `test/` (`node --test`) |
 | `src/main/guias.js` | Botões Depósito e Custas: acha o número do processo (seleção, título ou cabeçalho da página do processo, com dígito verificador), lê o polo passivo em `/pje-comum-api/api/processos/id/{id}/partes` (ou no quadro de partes aberto na tela) para o CPF/CNPJ da GRU, abre a GRU JT ou o SIF (`pje.trtNN.jus.br/sif/boleto/novo`) e preenche os campos digitando (`insertText`) |
@@ -82,6 +82,12 @@ A lista de tribunais baixada fica em `userData/dados/` e tem prioridade sobre `d
   - `pje://configuracoes/` -> `src/renderer/configuracoes/index.html`
   - `pje://data/estados.json`, `pje://data/tribunais.json`
   - O host é o nome do diretório; caminho vazio -> `index.html`. Bloquear `..`.
+  - Página interna só se abre por dentro: pela barra, pelos menus ou por outra página interna.
+    Uma página da web não chega a `pje://` por link, redirecionamento, `window.open` nem iframe
+    (`will-frame-navigate`, que recusa também quando não se sabe quem pediu, `will-redirect`
+    e `setWindowOpenHandler` em `index.js`; resposta com
+    `frame-ancestors 'none'`), e os canais IPC internos só atendem o frame principal de uma
+    página `pje://` (`remetenteInterno`).
 - O preload `src/preload/internal.js` é registrado na sessão (`session.registerPreloadScript`,
   type `frame`) e só expõe `window.pje` quando `location.protocol === 'pje:'`.
 - A UI do navegador (chrome) é uma `BrowserWindow` sem moldura (`titleBarStyle: 'hidden'`,
@@ -125,8 +131,18 @@ module.exports = {
 ```
 
 ### `src/main/store.js`
-Arquivo `app.getPath('userData')/navegador-pje.json`, gravação atômica (tmp + rename),
-debounce de 300 ms.
+Arquivo `app.getPath('userData')/navegador-pje.json`, debounce de 300 ms. Guarda também o cofre
+de senhas (cifrado), então perder o arquivo é perder as senhas:
+- Leitura: só "arquivo não existe" significa começar vazio. Arquivo ocupado (antivírus, backup,
+  sincronização) é lido de novo algumas vezes; se continuar ilegível, o app trabalha só na
+  memória e **não grava nada por cima** (`problema()` devolve o texto do aviso, mostrado na
+  abertura). Arquivo corrompido vira `.corrompido` e os dados vêm da cópia mais nova; a pessoa
+  é avisada de que o que mudou depois da cópia pode ter se perdido (`recuperado()`).
+- Cópias: antes da primeira gravação do dia, o arquivo atual vira `.copia1` (até `.copia3`).
+- Gravação: arquivo `.tmp`, `fsync`, troca pelo oficial com repetição. Se a troca falhar, o que
+  mudou continua pendente e a gravação é refeita (2 s, 5 s, 15 s, 30 s); na terceira falha
+  seguida sai o evento `problema`. Ao encerrar, `before-quit` insiste na gravação por alguns
+  segundos.
 ```js
 module.exports = {
   get(chave, padrao), set(chave, valor),
@@ -134,7 +150,11 @@ module.exports = {
   adicionarFavorito(t), removerFavorito(link), ehFavorito(link),
   recentes(),                          // [{link, apelido, nome, uf, quando}] máx. 10, mais recente primeiro
   registrarRecente(t), limparRecentes(),
-  on('favoritos', cb), on('recentes', cb) // EventEmitter
+  flushSync(),                         // grava já o que estiver pendente (true se gravou)
+  problema(),                          // texto do aviso, ou null
+  recuperado(),                        // texto do aviso de dados vindos de uma cópia, ou null
+  on('favoritos', cb), on('recentes', cb), on('problema', cb), // EventEmitter
+  Store                                // a classe, para testes: new Store(arquivo)
 }
 ```
 Recente é registrado pelo `window.js` quando uma aba conclui navegação (`did-navigate`)
@@ -162,7 +182,7 @@ Trata `app.on('select-client-certificate', (event, webContents, url, list, callb
 
 ### `src/main/downloads.js`
 ```js
-module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar', cb),
+module.exports = { configurar(session), lista(), acao(id, acao, janela), on('atualizar', cb),
   opcoes(), definirAcao(v), definirAbrirAoConcluir(v), escolherPasta(), usarPastaPadrao(),
   salvarPdf(webContents, janela) }
 ```
@@ -179,8 +199,11 @@ module.exports = { configurar(session), lista(), acao(id, acao), on('atualizar',
   documento, planilha, imagem, mídia e arquivo compactado (`EXTENSOES_ABRIVEIS`).
 - Item:
   `{id, nome, caminho, url, recebidos, total, estado: 'progresso'|'concluido'|'cancelado'|'interrompido', pausado, inicio, fim}`.
-- `acao(id, 'abrir'|'mostrar'|'cancelar'|'pausar'|'retomar'|'remover')` (`shell.openPath`,
-  `shell.showItemInFolder`).
+- `acao(id, 'abrir'|'mostrar'|'cancelar'|'pausar'|'retomar'|'remover', janela)` (`shell.openPath`,
+  `shell.showItemInFolder`). `abrir` de um tipo fora de `EXTENSOES_ABRIVEIS` (programa,
+  instalador, script) passa por uma caixa do sistema cujo padrão é "Mostrar na pasta": um site
+  consegue baixar um arquivo sem perguntar, e a lista de downloads não pode executá-lo com um
+  clique.
 - Emite `atualizar` (throttle 250 ms) com a lista completa. Mantém os últimos 100 itens em memória
   e persiste os concluídos no `store` (`downloads`).
 
@@ -198,11 +221,20 @@ module.exports = { aplicarFlags(app), configurar(session), protegerRedeLocal(ses
   `local-network-access`/`local-network`, se existirem, para hosts `*.jus.br`.
 - `protegerRedeLocal(session)`: como as features `LocalNetworkAccess*` ficam desligadas para
   todo site, é o `webRequest.onBeforeRequest` que impede uma página qualquer de alcançar o
-  PJe Office. Requisições a `localhost`/`127.0.0.1`/`[::1]`/`0.0.0.0` (http, https, ws, wss)
-  só passam quando vêm do próprio processo principal (sem `webContentsId`) ou de um frame
-  cuja URL seja `https` de `*.jus.br`, `pje://` ou a própria rede local. `about:blank` e URL
-  vazia não contam (um popup `about:blank` roda com a origem de quem o abriu). A sessão aceita
-  um único ouvinte de `onBeforeRequest`: chamar depois de `new ElectronChromeExtensions`.
+  PJe Office. O ouvinte vê todas as requisições (um filtro por endereço só cobriria os nomes
+  escritos nele). Destino local é tudo o que chega à própria máquina: `localhost` e
+  `*.localhost`, `127.0.0.0/8`, `0.0.0.0/8`, `::1`, `::`, IPv4 escrito dentro de IPv6
+  (`ehHostLocal`) e os endereços das placas de rede (`os.networkInterfaces()`). Só passa o
+  pedido de uma origem confiável: `https` de `*.jus.br`, `pje://` ou a própria rede local. A
+  origem é a de quem iniciou a requisição (`details.initiatorOrigin`, que a página não
+  controla): numa navegação, quem mandou navegar, e não a página que estava na aba. Só quando
+  o navegador começa a requisição (barra de endereço, recarregar) vale a origem do frame e,
+  por último, o referrer. Requisição do próprio app à máquina local só existe em teste
+  (`PJE_REDE_LOCAL_TESTE=1`). Nome de fora pedido por origem não confiável é resolvido a cada
+  requisição (`session.resolveHost`, sem guardar a resposta) e barrado se apontar para a
+  própria máquina; por proxy não há o que conferir (`session.resolveProxy`). Fica de fora a
+  troca de DNS entre a consulta e a conexão (rebinding). A sessão aceita um único ouvinte de
+  `onBeforeRequest`: chamar depois de `new ElectronChromeExtensions`.
 - `status()` -> `Promise<{ pjeoffice: boolean, detalhe: string }>`: tenta
   `GET http://127.0.0.1:8800/pjeOffice/` (timeout 1500 ms, `net.fetch` ou `http`); qualquer
   resposta HTTP = ativo. Shodõ usa as mesmas portas; o detalhe pode indicar qual respondeu se
@@ -215,7 +247,10 @@ class Tab { id, view, webContents, groupKey, groupLabel, openerGroupKey, ... }
 class Tabs extends EventEmitter {
   constructor(browserWindow, { session, preload })
   create({ url, webContents?, webPreferences?, ativa = true, groupKey? }) -> Tab
-  remove(id); select(id); get(id); lista; selecionada
+  fechar(id) -> Promise<boolean>   // a pedido da pessoa: a página pode avisar de texto não salvo
+  manter(id); pausarPrazo(id); retomarPrazo(id); fecharTodas() -> Promise<boolean>
+  remove(id)                       // à força, sem aviso
+  select(id); get(id); lista; selecionada
   setGroup(id, key, label); toggleGroup(key) ; grupos() -> [{key,label,cor,recolhido}]
   ordenar()                // mantém abas do mesmo grupo contíguas
   // eventos: 'tab-created', 'tab-selected', 'tab-destroyed', 'tab-updated', 'empty'
@@ -231,6 +266,23 @@ registra recentes, trata `setWindowOpenHandler` (links `_blank` viram abas, herd
 com itens das extensões), atalhos (Ctrl+T, Ctrl+W, Ctrl+Tab, Ctrl+Shift+Tab, Ctrl+L, F5,
 Ctrl+R, Alt+Esquerda/Direita, Ctrl+J downloads, Ctrl+, configurações, F12 devtools da aba,
 Ctrl+ +/-/0 zoom).
+
+Sessão e fechamento:
+- As abas são gravadas durante o uso (`agendarSalvarSessao`, no máximo a cada 2 s e só quando a
+  lista muda), e não só ao fechar: depois de um travamento ou queda de energia volta o que
+  estava aberto.
+- Fechar aba (`fecharAba` -> `tabs.fechar`) usa `webContents.close({ waitForBeforeUnload: true })`.
+  Se a página avisar que há algo não salvo, `will-prevent-unload` (em `index.js`) pergunta
+  "Sair desta página?"; quem fica mantém a aba. Página travada é fechada à força em 3 s (o
+  prazo não corre enquanto a pergunta está aberta).
+- Fechar a janela grava a sessão uma vez, com as abas ainda abertas, e fecha as abas
+  (`fecharTodas`); com a última fora, o próprio `close` fecha a janela (o evento `empty` não
+  decide nada nesse meio). Se a pessoa ficar em alguma página, a janela continua e as abas que
+  já tinham fechado são reabertas.
+- Encerrar o app com janelas abertas (`before-quit` -> `JanelaPJe.aoEncerrar`) grava todas de
+  uma vez e liga `JanelaPJe.encerrando`; como fechar as abas interrompe o `app.quit()`, o
+  `closed` de cada janela o retoma. Desistir (Cancelar ou "Ficar na página") chama
+  `desistirDeEncerrar`: desliga `encerrando` e abre de novo as janelas que já tinham fechado.
 
 ### `src/main/ipc-internal.js`
 ```js

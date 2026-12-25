@@ -497,7 +497,29 @@ function configurar(session) {
   session.on('will-download', aoBaixar)
 }
 
-async function acao(id, nome) {
+// Programa, instalador ou script nunca abre com um clique só: um site consegue baixar um arquivo
+// sem perguntar e trazer a pessoa até a lista de downloads. A pergunta é uma janela do sistema,
+// que nenhuma página alcança, e a resposta padrão é só mostrar o arquivo na pasta.
+async function confirmarAbrir(registro, janela) {
+  let origem = ''
+  try {
+    origem = new URL(registro.url).host
+  } catch {}
+  const { response } = await caixa(janela, 'showMessageBox', {
+    type: 'warning',
+    title: 'Abrir arquivo',
+    message: `"${registro.nome}" pode executar programas neste computador.`,
+    detail: `${origem ? `Baixado de ${origem}. ` : ''}Abra só se você pediu este arquivo e confia em quem o enviou.`,
+    buttons: ['Mostrar na pasta', 'Abrir mesmo assim', 'Cancelar'],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true
+  })
+  if (response === 0) shell.showItemInFolder(registro.caminho)
+  return response === 1
+}
+
+async function acao(id, nome, janela = null) {
   carregar()
   const registro = itens.find((d) => d.id === id)
   if (!registro) return false
@@ -506,6 +528,7 @@ async function acao(id, nome) {
   switch (nome) {
     case 'abrir': {
       if (!fs.existsSync(registro.caminho)) return false
+      if (!podeAbrirSozinho(registro.caminho) && !(await confirmarAbrir(registro, janela))) return false
       const erro = await shell.openPath(registro.caminho)
       return !erro
     }
@@ -556,6 +579,7 @@ module.exports = {
   janelaPara,
   comExtensao,
   filtrosPara,
+  podeAbrirSozinho,
   on: (evento, cb) => eventos.on(evento, cb),
   off: (evento, cb) => eventos.off(evento, cb),
   EventEmitter: eventos,

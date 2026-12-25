@@ -1,7 +1,7 @@
 {
   "name": "navegador-pje",
   "productName": "Navegador PJe",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Navegador dedicado ao Processo Judicial Eletrônico (PJe), com a extensão Authenticator embutida.",
   "main": "src/main/index.js",
   "desktopName": "navegador-pje.desktop",

@@ -22,6 +22,11 @@ const NIVEIS_ZOOM = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1
 
 const janelas = new Set();
 let deps = null;
+// Abas gravadas durante o uso: no máximo uma gravação a cada intervalo, e só se algo mudou.
+const INTERVALO_SESSAO_MS = 2000;
+let timerSessao = null;
+let ultimaSessao = null;
+let encerradas = []; // janelas que fecharam por causa de um pedido de encerrar ainda em curso
 
 function existe(arquivo) {
   try {
@@ -135,6 +140,9 @@ function resumoDownloads(lista) {
 }
 
 class JanelaPJe {
+  // true entre o pedido de encerrar o app e o fim (ou a desistência): ver aoEncerrar().
+  static encerrando = false;
+
   // deps: { session, extensions, store, tribunais, downloads }
   static configurar(dependencias) {
     deps = dependencias;
@@ -152,11 +160,57 @@ class JanelaPJe {
     const vivas = [...janelas].filter((j) => !j.window.isDestroyed() && (j === fechando || !j._fechada));
     const outras = vivas.filter((j) => j !== fechando && !j._fechada);
     const fonte = outras.length ? outras : vivas;
+    if (fechando) fechando._fechada = true;
+    JanelaPJe._gravarSessao(fonte);
+  }
+
+  // Grava só quando a lista muda: é chamada a cada navegação.
+  static _gravarSessao(fonte) {
     const sessao = fonte
       .map((j) => ({ urls: j.urlsDaSessao(), ...j._estadoJanela() }))
       .filter((s) => s.urls.length);
-    if (fechando) fechando._fechada = true;
+    const texto = JSON.stringify(sessao);
+    if (texto === ultimaSessao) return;
+    ultimaSessao = texto;
     deps.store.set('sessao', sessao);
+  }
+
+  // Todas as janelas abertas (as que já estão fechando ficam de fora). false se não há nenhuma:
+  // nesse caso vale o que a última janela gravou ao fechar.
+  static salvarTudo() {
+    if (!deps) return false;
+    const vivas = [...janelas].filter((j) => !j.window.isDestroyed() && !j._fechada);
+    if (!vivas.length) return false;
+    JanelaPJe._gravarSessao(vivas);
+    return true;
+  }
+
+  // As abas são gravadas durante o uso, e não só ao fechar: numa queda de energia ou travamento,
+  // o que volta é o que estava aberto, e não as abas do último fechamento normal.
+  static agendarSalvarSessao() {
+    if (timerSessao || JanelaPJe.encerrando) return;
+    timerSessao = setTimeout(() => {
+      timerSessao = null;
+      if (!JanelaPJe.encerrando) JanelaPJe.salvarTudo();
+    }, INTERVALO_SESSAO_MS);
+  }
+
+  // O app está encerrando com janelas abertas (app.quit()): guarda todas de uma vez. Fechadas
+  // uma a uma, cada janela gravaria só as que sobraram, e ficaria só a última.
+  static aoEncerrar() {
+    if (JanelaPJe.encerrando) return;
+    encerradas = [];
+    if (JanelaPJe.salvarTudo()) JanelaPJe.encerrando = true;
+  }
+
+  // A pessoa desistiu de sair (Cancelar, ou "Ficar na página"): o app não está mais encerrando,
+  // e as janelas que já tinham fechado por causa do pedido voltam.
+  static desistirDeEncerrar() {
+    if (!JanelaPJe.encerrando) return;
+    JanelaPJe.encerrando = false;
+    const voltar = encerradas;
+    encerradas = [];
+    for (const { estado } of voltar) new JanelaPJe(estado);
   }
 
   static sessaoAnterior() {
@@ -311,7 +365,10 @@ class JanelaPJe {
       this._agendarEstado();
     });
 
-    tabs.on('tab-updated', () => this._agendarEstado());
+    tabs.on('tab-updated', () => {
+      this._agendarEstado();
+      JanelaPJe.agendarSalvarSessao();
+    });
     tabs.on('grupos-updated', () => this._agendarEstado());
 
     tabs.on('tab-destroyed', (tab) => {
@@ -321,9 +378,13 @@ class JanelaPJe {
         console.warn('[janela] extensions.removeTab:', erro.message);
       }
       this._agendarEstado();
+      JanelaPJe.agendarSalvarSessao();
     });
 
     tabs.on('empty', () => {
+      // Com a janela fechando, quem decide o que vem depois da última aba é o próprio
+      // fechamento ('close'): a janela fecha, ou as abas voltam se a pessoa desistiu de sair.
+      if (this._fechandoAbas) return;
       if (!this.window.isDestroyed()) this.window.close();
     });
   }
@@ -361,7 +422,7 @@ class JanelaPJe {
   }
 
   fecharAba(id) {
-    this.tabs.remove(id);
+    this.tabs.fechar(id);
   }
 
   selecionar(id) {
@@ -493,6 +554,12 @@ class JanelaPJe {
     });
     win.on('close', (evento) => {
       const abas = this.tabs.lista.length;
+      // As abas já estão fechando (abaixo). Sem nenhuma, é o fechamento final da janela, a não
+      // ser que a pessoa tenha desistido de encerrar o app: aí as abas desta janela voltam.
+      if (this._fechandoAbas) {
+        if (abas || this._desistiuDeEncerrar()) evento.preventDefault();
+        return;
+      }
       if (!this._fecharConfirmado && abas > 1 && deps.store.get('confirmarFechar', true) !== false) {
         evento.preventDefault();
         if (this._confirmando) return;
@@ -513,14 +580,61 @@ class JanelaPJe {
           })
           .then(({ response, checkboxChecked }) => {
             this._confirmando = false;
-            if (response !== 0 || win.isDestroyed()) return;
+            if (win.isDestroyed()) return;
+            if (response !== 0) {
+              // Desistiu de fechar: se o app estava encerrando, não está mais.
+              JanelaPJe.desistirDeEncerrar();
+              return;
+            }
             if (checkboxChecked) deps.store.set('confirmarFechar', false);
             this._fecharConfirmado = true;
             win.close();
           });
         return;
       }
-      JanelaPJe.salvarSessao(this);
+      // A sessão é guardada agora, com as abas ainda abertas, e uma vez só: este evento volta
+      // quando a última aba sai, já sem nada para gravar (encerrando, já foi guardada inteira).
+      if (JanelaPJe.encerrando) this._fechada = true;
+      else if (!this._fechada) JanelaPJe.salvarSessao(this);
+      if (!abas) return;
+      // Cada aba fecha com a chance de avisar de texto não salvo; a janela fecha quando a última
+      // sair ('empty'). Se a pessoa ficar em alguma página, nada se perde: a janela continua, e
+      // as abas que já tinham fechado são reabertas.
+      evento.preventDefault();
+      this._fechandoAbas = true;
+      this._porEncerrar = JanelaPJe.encerrando;
+      const antes = this.tabs.lista.map((t) => ({
+        id: t.id,
+        url: t.webContents.isDestroyed() ? t.url : t.webContents.getURL() || t.url
+      }));
+      this._instantaneo = { urls: this.urlsDaSessao(), ...this._estadoJanela() };
+      const fim = (todas) => {
+        this._fechandoAbas = false;
+        if (win.isDestroyed()) return;
+        if (todas && !this._desistiuDeEncerrar()) {
+          // Daqui a janela não volta atrás. Se fecha porque o app está encerrando e a pessoa
+          // desistir numa outra janela, é por este registro que esta é aberta de novo.
+          if (this._porEncerrar && this._instantaneo.urls.length) {
+            encerradas = encerradas.filter((e) => e.janela !== this);
+            encerradas.push({ janela: this, estado: this._instantaneo });
+          }
+          win.close();
+          return;
+        }
+        this._fechada = false;
+        this._fecharConfirmado = false;
+        this._porEncerrar = false;
+        JanelaPJe.desistirDeEncerrar();
+        for (const a of antes) {
+          if (this.tabs.get(a.id) || !/^(https?|pje):/i.test(a.url || '')) continue;
+          this.novaAba(a.url, { ativa: !this.tabs.selecionada });
+        }
+        JanelaPJe.salvarTudo();
+      };
+      this.tabs.fecharTodas().then(fim, (erro) => {
+        console.warn('[janela] falha ao fechar as abas:', erro && erro.message);
+        fim(false);
+      });
     });
     win.on('closed', () => {
       clearTimeout(this._timerEstado);
@@ -528,9 +642,15 @@ class JanelaPJe {
       this.tabs.destruir();
       janelas.delete(this);
       // Janelas auxiliares ocultas (leitor do Authenticator, por exemplo) impedem o
-      // 'window-all-closed'; sem janela do navegador aberta, o app encerra mesmo assim.
-      if (!janelas.size) app.quit();
+      // 'window-all-closed'; sem janela do navegador aberta, o app encerra mesmo assim. E, se o
+      // app estava encerrando, o pedido de sair foi interrompido para as abas fecharem: continua.
+      if (!janelas.size || JanelaPJe.encerrando) app.quit();
     });
+  }
+
+  // Esta janela começou a fechar porque o app ia encerrar, e a pessoa desistiu no meio.
+  _desistiuDeEncerrar() {
+    return !!this._porEncerrar && !JanelaPJe.encerrando;
   }
 
   _ligarEventosExternos() {
