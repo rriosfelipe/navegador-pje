@@ -9,6 +9,7 @@
 // ficam com o usuário; nada é enviado sozinho.
 
 const { dialog } = require('electron')
+const { extrairCnjs } = require('./cnj')
 
 const URL_GRU = 'https://gru.jt.jus.br/gru'
 const urlSif = (trt) => `https://pje.trt${trt}.jus.br/sif/boleto/novo`
@@ -17,24 +18,11 @@ const TEMPO_PAGINA_MS = 25000
 
 // ---- número do processo (CNJ) ------------------------------------------------------------
 
-const CNJ_RE = /(\d{7})-?(\d{2})\.?(\d{4})\.?(\d)\.?(\d{2})\.?(\d{4})/g
-
-// Dígito verificador da Resolução CNJ 65/2008 (módulo 97, ISO 7064).
-function digitoConfere(n, dd, ano, j, tr, origem) {
-  try {
-    const resto = BigInt(`${n}${ano}${j}${tr}${origem}00`) % 97n
-    return 98n - resto === BigInt(dd)
-  } catch {
-    return false
-  }
-}
-
 // Primeiro número de processo válido da Justiça do Trabalho (segmento 5) no texto.
 function acharCnj(texto) {
-  for (const m of String(texto || '').matchAll(CNJ_RE)) {
-    const [, n, dd, ano, j, tr, origem] = m
-    if (j !== '5' || !digitoConfere(n, dd, ano, j, tr, origem)) continue
-    return { numero: `${n}-${dd}.${ano}.${j}.${tr}.${origem}`, tr: Number(tr) }
+  for (const numero of extrairCnjs(texto)) {
+    const [, , j, tr] = numero.split('.')
+    if (j === '5') return { numero, tr: Number(tr) }
   }
   return null
 }
